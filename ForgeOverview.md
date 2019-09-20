@@ -1,7 +1,7 @@
 [Forge Overview](#Forge-Overview)
 >[Overview of ForgeTree objects](#Overview-of-ForgeTree-objects)
 
->[How Forge TreeWalker Walks the ForgeTree/ForgeSchema?](#How-Forge-TreeWalker-Walks-the-ForgeTree/ForgeSchema?)
+>[How Forge TreeWalker Walks the ForgeTree](#How-Forge-TreeWalker-Walks-the-ForgeTree)
 
 >[Forge Core Features](#Forge-Core-Features)
 
@@ -33,7 +33,7 @@ TreeAction objects contains several properties, including Action and Input.
 
 ActionResponse objects are returned by Actions, which are persisted in Forge. Users can access these results from the ForgeSchema with the Session.GetOutput("<TreeActionKey>") command. ActionResponse objects contain string Status, int StatusCode, and object Output properties.
 
-## How Forge TreeWalker Walks the ForgeTree/ForgeSchema
+## How Forge TreeWalker Walks the ForgeTree
 * Forge TreeWalker starts by visiting the Root TreeNode.
 * Actions are executed if they exist. ActionResponses are persisted to Forge Session object.
 * ChildSelectors are evaluated if they exist. Forge visits the first matching ShouldSelect statement.
