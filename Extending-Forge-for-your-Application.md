@@ -1,9 +1,9 @@
 [Extending Forge for your Application](#Extending-Forge-for-your-Application)
 >[State Persistence through ServiceFabric](#State-Persistence-through-ServiceFabric)
 
->[RateLimiting?](#RateLimiting?)
+>[RateLimiting](#RateLimiting)
 
->[Enforcing ForgeTree/ForgeSchema Properties with JSON Schema Validation](#Enforcing-ForgeTree/ForgeSchema-Properties-with-JSON-Schema-Validation)
+>[Enforcing ForgeTree Properties with JSON Schema Validation](#Enforcing-ForgeTree-Properties-with-JSON-Schema-Validation)
 
 >[BaseAction Inheritance Model](#BaseAction-Inheritance-Model)
 
@@ -261,7 +261,7 @@ The RateLimitManager is in charge of persisting RateLimitRecord objects and chec
 * LINQ - queries are generated based on the given Expression to query the RateLimitRecords table.
 * Roslyn - is used to execute the generated LINQ queries. Caching is used here so Roslyn only needs to compile each unique query once, and can run it quickly thereafter.
 
-## Enforcing ForgeTree/ForgeSchema Properties with JSON Schema Validation
+## Enforcing ForgeTree Properties with JSON Schema Validation
 The ForgeTree/ForgeSchema is highly dynamic, allowing users to input any object they wish in different properties, writing any C# code for Roslyn to evaluate.
 But.. what if you want some type-safety? How can you confirm the JSON schema doesn't have a typo or unexpected type?
 
