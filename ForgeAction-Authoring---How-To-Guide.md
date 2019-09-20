@@ -1,9 +1,9 @@
 [Guide to Creating a ForgeAction](#Guide-to-Creating-a-ForgeAction)
 >[Create your FooAction class skeleton](#Create-your-FooAction-class-skeleton)
 
->[BaseAction Inheritance?](#BaseAction-Inheritance?)
+>[BaseAction Inheritance](#BaseAction-Inheritance)
 
->[Crafting your FooAction's RunAction method](#Crafting-your-FooAction's-RunAction-method)
+>[Crafting your FooActions RunAction method](#Crafting-your-FooActions-RunAction-method)
 
 >[Forge Behavior and how it changes based on RunAction response and ForgeSchema configuration](#Forge-Behavior-and-how-it-changes-based-on-RunAction-response-and-ForgeSchema-configuration)
 
@@ -131,7 +131,7 @@ Examples of what you can do inside your ForgeAction classes: this.Input, this.To
 Building additional inheritance layers on BaseAction helps to aggregate common setup for ForgeActions, and control the encapsulation of interfaces exposed.
 This in turn makes the ForgeAction authoring experience cleaner and less error-prone.
 
-## Crafting your FooAction's RunAction method
+## Crafting your FooActions RunAction method
 ### Standard RunAction template
 Most of the existing example ForgeActions look very similar. That is because they follow the same basic steps: Setup, Execution, Logging, Returning, Exception Handling.
 When writing your own FooAction, it is recommended to follow the same pattern unless additional steps are required.
