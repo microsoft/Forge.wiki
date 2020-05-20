@@ -1,4 +1,4 @@
-[Guide to Creating a ForgeAction](#Guide-to-Creating-a-ForgeAction)
+[How To: Author a ForgeAction](#How-To:-Author-a-ForgeAction)
 >[Create your FooAction class skeleton](#Create-your-FooAction-class-skeleton)
 
 >[BaseAction Inheritance](#BaseAction-Inheritance)
@@ -8,7 +8,7 @@
 >[Forge Behavior and how it changes based on RunAction response and ForgeSchema configuration](#Forge-Behavior-and-how-it-changes-based-on-RunAction-response-and-ForgeSchema-configuration)
 
 ---
-# Guide to Creating a ForgeAction
+# How To: Author a ForgeAction
 This page walks you through, step-by-step, how to create a new ForgeAction.
 Ample space is given for code examples that make it easy to copy/paste 90% of what you need.
 I then dive deeper into how the architecture works and what tools are available to you.
