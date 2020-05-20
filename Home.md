@@ -3,6 +3,10 @@ Ready for a deeper dive into Forge? Check out these wiki pages!
 
 [ForgeOverview](https://github.com/microsoft/Forge/wiki/ForgeOverview)
 
-[Extending Forge for your Application?](https://github.com/microsoft/Forge/wiki/Extending-Forge-for-your-Application)
+[How To: Use Forge in my Application](https://github.com/microsoft/Forge/wiki/How-To:-Use-Forge-in-my-Application)
 
-[ForgeAction Authoring - How To Guide](https://github.com/microsoft/Forge/wiki/ForgeAction-Authoring---How-To-Guide)
+[How To: Extend Forge in my Application](https://github.com/microsoft/Forge/wiki/How-To:-Extend-Forge-in-my-Application)
+
+[How To: Author a ForgeAction](https://github.com/microsoft/Forge/wiki/How-To:-Author-a-ForgeAction)
+
+[How To: Author a ForgeTree](https://github.com/microsoft/Forge/wiki/How-To:-Author-a-ForgeTree)
