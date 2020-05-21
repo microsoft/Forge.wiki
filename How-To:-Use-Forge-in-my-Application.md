@@ -1,6 +1,17 @@
 [How To: Use Forge in my Application](#How-To:-Use-Forge-in-my-Application)
 
 [TreeWalkerSession](#TreeWalkerSession)
+* [GetCurrentTreeNode](#GetCurrentTreeNode)
+* [WalkTree](#WalkTree)
+* [Status](#Status)
+* [CancelWalkTree](#CancelWalkTree)
+* [VisitNode](#VisitNode)
+* [EvaluateDynamicProperty](#EvaluateDynamicProperty)
+* [GetActionsMapFromAssembly](#GetActionsMapFromAssembly)
+* [GetLastTreeAction](#GetLastTreeAction)
+* [GetLastActionResponse GetLastActionResponseAsync](#GetLastActionResponse-GetLastActionResponseAsync)
+* [GetOutput GetOutputAsync](#GetOutput-GetOutputAsync)
+* [public static strings](#public-static-strings)
 
 [TreeWalkerParameters](#TreeWalkerParameters)
 * [Guid SessionId](#Guid-SessionId)
@@ -19,12 +30,18 @@
 * [object TreeInput](#object-TreeInput)
 
 [ITreeWalkerCallbacks](#ITreeWalkerCallbacks)
+* [BeforeVisitNode](#BeforeVisitNode)
+* [AfterVisitNode](#AfterVisitNode)
 
 [IForgeDictionary](#IForgeDictionary)
+* [Get Set Remove](#Get-Set-Remove)
+* [UpdateKeyPrefix](#UpdateKeyPrefix)
+* [GetKeyPrefix](#GetKeyPrefix)
 
 # How To: Use Forge in my Application
 This page gives in-depth details of how to use Forge features in your application. It includes suggested use-cases with code samples, making it easy to copy/paste into your application and adapt it to your needs.
 
+***
 # TreeWalkerSession
 
 ## GetCurrentTreeNode
@@ -39,6 +56,7 @@ This page gives in-depth details of how to use Forge features in your applicatio
 ## GetOutput GetOutputAsync
 ## public static strings
 
+***
 # TreeWalkerParameters
 
 ## Guid SessionId
@@ -56,11 +74,13 @@ This page gives in-depth details of how to use Forge features in your applicatio
 ## string TreeName
 ## object TreeInput
 
+***
 # ITreeWalkerCallbacks
 
 ## BeforeVisitNode
 ## AfterVisitNode
 
+***
 # IForgeDictionary
 
 ## Get Set Remove
