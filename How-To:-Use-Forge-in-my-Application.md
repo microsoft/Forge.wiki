@@ -127,6 +127,14 @@ finally
 ```
 
 ## CancelWalkTree
+#### Description
+Cancels the WalkTree cancellation token source, which is a linked token source from the TreeWalkerParameters.Token.
+Used to send cancellation signal to action tasks and to stop tree walker from visiting future nodes.
+CancelWalkTree is called at the end of every WalkTree to ensure all Actions/Tasks see the triggered cancellation token.
+
+#### Uses
+CancelWalkTree could be exposed on a DebugAPI surface from your application in case something unexpected happens and you need to manually cancel a running tree walker session.
+
 ## VisitNode
 ## EvaluateDynamicProperty
 ## GetActionsMapFromAssembly
