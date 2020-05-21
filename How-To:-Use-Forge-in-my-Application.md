@@ -133,7 +133,7 @@ Used to send cancellation signal to action tasks and to stop tree walker from vi
 CancelWalkTree is called at the end of every WalkTree to ensure all Actions/Tasks see the triggered cancellation token.
 
 #### Uses
-CancelWalkTree could be exposed on a DebugAPI surface from your application in case something unexpected happens and you need to manually cancel a running tree walker session.
+* CancelWalkTree could be exposed on a DebugAPI surface from your application in case something unexpected happens and you need to manually cancel a running tree walker session.
 
 ## VisitNode
 #### Description
@@ -144,6 +144,75 @@ Visits a TreeNode in the ForgeTree, performing type-specific behavior as necessa
 * Calling VisitNode instead of WalkTree can be an option in some scenarios. I've seen teams use Forge as a state machine framework where each TreeNode represents a state in the state machine. In this scenario, you don't want to WalkTree, but instead call VisitNode individually.
 
 ## EvaluateDynamicProperty
+#### Description
+While walking the tree, Forge will use EvaluateDynamicProperty to retrieve values from the ForgeTree schema. The method iterates through the given schema property, evaluating any Roslyn expressions found in the values. When a knownType is given, Forge will instantiate that type instead of a dynamic object.
+
+#### Uses
+* EvaluateDynamicProperty is exposed publicly for testing purposes. Your application could write UnitTests over your ForgeTree schema files to ensure every property can be evaluated successfully. See code sample below.
+
+#### Code Samples
+```cs
+TreeWalkerSession.GetActionsMapFromAssembly(typeof(TardigradeAction).Assembly, out this.actionsMap);
+foreach (ForgeTree forgeTree in this.forgeTrees.Values)
+{
+    foreach (KeyValuePair<string, TreeNode> treeNode in forgeTree.Tree)
+    {
+        // Validates Properties for tree node.
+        nodeKey = treeNode.Key;
+        dynamicExpression = treeNode.Value.Properties;
+        await tw.EvaluateDynamicProperty(dynamicExpression, null);
+
+        if (treeNode.Value.Actions != null)
+        {
+            // Validates dynamic expression for action node.
+            dynamicExpression = treeNode.Value.Timeout;
+            await tw.EvaluateDynamicProperty(dynamicExpression ?? -1, typeof(int));
+
+            foreach (KeyValuePair<string, TreeAction> treeAction in treeNode.Value.Actions)
+            {
+                // Validates action defined on schema exists in ActionMap or is Forge's native LeafNodeSummaryAction.
+                if (!this.actionsMap.ContainsKey(treeAction.Value.Action) && !treeAction.Value.Action.Equals(TreeWalkerSession.LeafNodeSummaryAction))
+                {
+                    throw new Exception(string.Format("action: {0} is undefined", treeAction.Value.Action));
+                }
+
+                dynamicExpression = treeAction.Value.Input;
+                Console.WriteLine("TreeNode: {0} Action: {1}\n", treeNode.Key, treeAction.Key);
+
+                Type inputType = this.actionsMap.TryGetValue(treeAction.Value.Action, out ActionDefinition actionDefinition) ? actionDefinition.InputType : typeof(ActionResponse);
+                var result = await tw.EvaluateDynamicProperty(dynamicExpression, inputType);
+                this.PrintDynamic(result);
+                Console.WriteLine();
+
+                dynamicExpression = treeAction.Value.Properties;
+                result = await tw.EvaluateDynamicProperty(dynamicExpression, null);
+                this.PrintDynamic(result);
+                Console.WriteLine();
+
+                dynamicExpression = treeAction.Value.Timeout;
+                await tw.EvaluateDynamicProperty(dynamicExpression ?? -1, typeof(int));
+
+                // Note: Setting LastTreeActionSuffix after each Action helps to set up calls to GetLastActionResponseAsync().
+                await forgeDictionary.Set<string>(TreeWalkerSession.LastTreeActionSuffix, treeAction.Key);
+            }
+        }
+
+        if (treeNode.Value.ChildSelector != null)
+        {
+            // Validates ShouldSelect for tree node.
+            foreach (ChildSelector child in treeNode.Value.ChildSelector)
+            {
+                dynamicExpression = child.ShouldSelect;
+                if (dynamicExpression != null)
+                {
+                    await tw.EvaluateDynamicProperty(dynamicExpression, typeof(bool));
+                }
+            }
+        }
+    }
+}
+```
+
 ## GetActionsMapFromAssembly
 ## GetLastTreeAction
 ## GetLastActionResponse GetLastActionResponseAsync
