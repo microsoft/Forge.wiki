@@ -7,16 +7,16 @@
 * [string JsonSchema](#string-JsonSchema)
 * [IForgeDictionary ForgeState](#IForgeDictionary-ForgeState)
 * [ITreeWalkerCallbacks Callbacks](#ITreeWalkerCallbacks-Callbacks)
-* [CancellationToken Token](#)
-* [object UserContext](#)
-* [Assembly ForgeActionsAssembly](#)
-* [ConcurrentDictionary<string, Script<object>> ScriptCache](#)
-* [List<Type> Dependencies](#)
-* [Dictionary<string, Func<string, CancellationToken, Task<object>>> ExternalExecutors](#)
-* [Func<SubroutineInput, Guid, TreeWalkerParameters, TreeWalkerSession> InitializeSubroutineTree](#)
-* [Guid RootSessionId](#)
-* [string TreeName](#)
-* [object TreeInput](#)
+* [CancellationToken Token](#CancellationToken-Token)
+* [object UserContext](#object-UserContext)
+* [Assembly ForgeActionsAssembly](#Assembly-ForgeActionsAssembly)
+* [ScriptCache](#ScriptCache)
+* [Dependencies](#Dependencies)
+* [ExternalExecutors](#ExternalExecutors)
+* [InitializeSubroutineTree](#InitializeSubroutineTree)
+* [Guid RootSessionId](#Guid-RootSessionId)
+* [string TreeName](#string-TreeName)
+* [object TreeInput](#object-TreeInput)
 
 [ITreeWalkerCallbacks](#ITreeWalkerCallbacks)
 
@@ -27,6 +27,18 @@ This page gives in-depth details of how to use Forge features in your applicatio
 
 # TreeWalkerSession
 
+## GetCurrentTreeNode
+## WalkTree
+## Status
+## CancelWalkTree
+## VisitNode
+## EvaluateDynamicProperty
+## GetActionsMapFromAssembly
+## GetLastTreeAction
+## GetLastActionResponse GetLastActionResponseAsync
+## GetOutput GetOutputAsync
+## public static strings
+
 # TreeWalkerParameters
 
 ## Guid SessionId
@@ -36,14 +48,21 @@ This page gives in-depth details of how to use Forge features in your applicatio
 ## CancellationToken Token
 ## object UserContext
 ## Assembly ForgeActionsAssembly
-## ConcurrentDictionary<string, Script<object>> ScriptCache
-## List<Type> Dependencies
-## Dictionary<string, Func<string, CancellationToken, Task<object>>> ExternalExecutors
-## Func<SubroutineInput, Guid, TreeWalkerParameters, TreeWalkerSession> InitializeSubroutineTree
+## ScriptCache
+## Dependencies
+## ExternalExecutors
+## InitializeSubroutineTree
 ## Guid RootSessionId
 ## string TreeName
 ## object TreeInput
 
 # ITreeWalkerCallbacks
 
+## BeforeVisitNode
+## AfterVisitNode
+
 # IForgeDictionary
+
+## Get Set Remove
+## UpdateKeyPrefix
+## GetKeyPrefix
