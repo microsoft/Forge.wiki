@@ -136,6 +136,13 @@ CancelWalkTree is called at the end of every WalkTree to ensure all Actions/Task
 CancelWalkTree could be exposed on a DebugAPI surface from your application in case something unexpected happens and you need to manually cancel a running tree walker session.
 
 ## VisitNode
+#### Description
+Visits a TreeNode in the ForgeTree, performing type-specific behavior as necessary. Returns the next child to visit. This method is called by WalkTree between BeforeVisitNode and AfterVisitNode.
+
+#### Uses
+* VisitNode is exposed publicly, but should not be used in the typical WalkTree scenario since it bypasses calls to CommitCurrentTreeNode, BeforeVisitNode, and AfterVisitNode.
+* Calling VisitNode instead of WalkTree can be an option in some scenarios. I've seen teams use Forge as a state machine framework where each TreeNode represents a state in the state machine. In this scenario, you don't want to WalkTree, but instead call VisitNode individually.
+
 ## EvaluateDynamicProperty
 ## GetActionsMapFromAssembly
 ## GetLastTreeAction
