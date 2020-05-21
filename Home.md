@@ -1,7 +1,9 @@
 # Welcome to the Forge wiki!
 Ready for a deeper dive into Forge? Check out these wiki pages!
 
-[ForgeOverview](https://github.com/microsoft/Forge/wiki/ForgeOverview)
+[Forge QuickStart Guide](https://github.com/microsoft/Forge/wiki/Forge-QuickStart-Guide)
+
+[Forge Overview (high-level)](https://github.com/microsoft/Forge/wiki/ForgeOverview)
 
 [How To: Use Forge in my Application](https://github.com/microsoft/Forge/wiki/How-To:-Use-Forge-in-my-Application)
 
