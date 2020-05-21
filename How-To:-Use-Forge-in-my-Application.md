@@ -214,6 +214,17 @@ foreach (ForgeTree forgeTree in this.forgeTrees.Values)
 ```
 
 ## GetActionsMapFromAssembly
+#### Description
+Initializes the actionsMap from the given assembly. This map is generated using reflection to find all the classes with the applied ForgeActionAttribute from the given Assembly. Native ForgeActions are also added to the actionsMap, including SubroutineAction.
+
+Called in TreeWalkerSession constructor using the [TreeWalkerParameters.ForgeActionsAssembly](#Assembly-ForgeActionsAssembly).
+
+#### Uses
+* Used in UnitTests to confirm ActionNames given on the ForgeTree schema map to valid ForgeActions.
+
+#### Code Samples
+See [EvaluateDynamicProperty Code Samples](#EvaluateDynamicProperty)
+
 ## GetLastTreeAction
 ## GetLastActionResponse GetLastActionResponseAsync
 ## GetOutput GetOutputAsync
