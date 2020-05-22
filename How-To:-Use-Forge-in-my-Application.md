@@ -264,6 +264,18 @@ The serialized ForgeTree JSON schema. Forge TreeWalkerSession constructor deseri
 Note that TreeWalkerSession only knows about a single ForgeTree. If your application uses multiple ForgeTrees or JSON files, you should only pass the serialized "Root" ForgeTree here. Subroutines are handled in [InitializeSubroutineTree](#InitializeSubroutineTree), where the Subroutine TreeWalkerSession will be initialized with the corresponding Subroutine ForgeTree.
 
 ## IForgeDictionary ForgeState
+#### Description
+Stores information that is relevant to TreeWalker while walking the tree, such as CurrentTreeNode, ActionResponses, and more.
+
+More details here:
+* [ForgeOverview - Internal Memory Store](https://github.com/microsoft/Forge/wiki/ForgeOverview#internal-memory-store)
+* [State Persistence through ServiceFabric](https://github.com/microsoft/Forge/wiki/How-To:-Extend-Forge-in-my-Application#State-Persistence-through-ServiceFabric)
+
+#### Uses
+* You can use the same IForgeDictionary backing store across multiple TreeWalkerSessions. This is possible because ForgeDictionary prefixes the RootSessionId and SessionId to all keys when getting/setting values. This limits the scope of each Session to only that Session's state. This allows many Sessions to save state to a single dictionary, since their keys will not collide.
+* ForgeDictionary implements IForgeDictionary, uses a local Dictionary as its backing store, and can be used in applications that do not require persisted state. This may be good enough for your application if you are okay to restart the whole tree walking session in case of rehydration/failover of your app.
+* Used indirectly from ForgeTree schema through ITreeSession to get ActionResponses. Ex) "C#|Session.GetLastActionResponse().Status == \"Success\""
+
 ## ITreeWalkerCallbacks Callbacks
 ## CancellationToken Token
 ## object UserContext
