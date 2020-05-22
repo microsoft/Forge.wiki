@@ -250,7 +250,19 @@ Gets the ActionResponse data from the ForgeState for the given TreeActionKey.
 # TreeWalkerParameters
 
 ## Guid SessionId
+#### Description
+The unique identifier for a tree walking session. Forge creates a unique SessionId inside of SubroutineAction to walk Subroutine sessions. RootSessionId gets set to SessionId if not specified.
+
+#### Uses
+* Recommended to use in IForgeDictionary ForgeState for state separation between sessions. RootSessionId and SessionId are used to prefix all keys in IForgeDictionary. This allows a single dictionary to be used for all tree walker sessions with the safety that sessions cannot interact with each others rows.
+* Can be same value as RootSessionId. Just note that any Subroutines executed from the root tree will have different SessionIds.
+
 ## string JsonSchema
+#### Description
+The serialized ForgeTree JSON schema. Forge TreeWalkerSession constructor deserializes this into a ForgeTree.
+
+Note that TreeWalkerSession only knows about a single ForgeTree. If your application uses multiple ForgeTrees or JSON files, you should only pass the serialized "Root" ForgeTree here. Subroutines are handled in [InitializeSubroutineTree](#InitializeSubroutineTree), where the Subroutine TreeWalkerSession will be initialized with the corresponding Subroutine ForgeTree.
+
 ## IForgeDictionary ForgeState
 ## ITreeWalkerCallbacks Callbacks
 ## CancellationToken Token
