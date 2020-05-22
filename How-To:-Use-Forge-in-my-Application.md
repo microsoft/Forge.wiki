@@ -277,6 +277,59 @@ More details here:
 * Used indirectly from ForgeTree schema through ITreeSession to get ActionResponses. Ex) "C#|Session.GetLastActionResponse().Status == \"Success\""
 
 ## ITreeWalkerCallbacks Callbacks
+#### Description
+Forge tree walker calls these callback methods while walking the tree.
+
+BeforeVisitNode is called before visiting each node, offering a convenient global hook into all TreeNodes.
+
+AfterVisitNode is called after visiting each node, even if there is an exception thrown in VisitNode.
+
+More details here:
+* [Extending Forge in my Application - RateLimiting example](https://github.com/microsoft/Forge/wiki/How-To:-Extend-Forge-in-my-Application#RateLimiting)
+
+#### Uses
+* Before and AfterVisitNode are great places to add [logging](https://github.com/microsoft/Forge/wiki/How-To:-Extend-Forge-in-my-Application#logging-story-and-forgeeditor-diagnose-mode). Add logging to these callbacks, ForgeActions, and Before/After WalkTree in your application to compile a complete diagnostic view of your tree walking session.
+* Extend new features by utilizing the dynamic TreeNode.Properties. Trigger desired behavior from the ForgeTree schema for specific TreeNodes by populating TreeNode.Properties with a property that your callbacks know how to read.
+* Break out of the tree walking session by throwing an exception. Perhaps because of a safety check or rate limit hit. Retry WalkTree at a later time.
+
+#### Code Samples
+```cs
+public async Task BeforeVisitNode(
+    Guid sessionId,
+    string treeNodeKey,
+    dynamic properties,
+    dynamic userContext,
+    string treeName,
+    Guid requestIdentifier,
+    CancellationToken token)
+{
+    Logger.LogForgeEvents(
+        requestIdentifier: requestIdentifier.ToString(),
+        sessionId: sessionId.ToString(),
+        treeName: treeName,
+        resourceId: resourceId,
+        resourceType: resourceType,
+        messageTrigger: "OnBeforeVisitNode",
+        treeNodeKey: treeNodeKey,
+        treeActionName: string.Empty,
+        treeActionInput: string.Empty,
+        properties: JsonConvert.SerializeObject(properties),
+        taskStatus: string.Empty,
+        message: messageToLog);
+}
+```
+```cs
+IDictionary<string, RateLimitObject> rateLimitsDic = null;
+if (properties != null)
+{
+    IDictionary<string, dynamic> propertiesDic = properties.ToObject<IDictionary<string, dynamic>>();
+    if (propertiesDic.ContainsKey(RateLimitObject.RateLimits))
+    {
+        rateLimitsDic = propertiesDic[RateLimitObject.RateLimits].ToObject<IDictionary<string, RateLimitObject>>();
+    }
+}
+```
+
 ## CancellationToken Token
 ## object UserContext
 ## Assembly ForgeActionsAssembly
