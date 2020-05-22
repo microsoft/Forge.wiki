@@ -226,9 +226,25 @@ Called in TreeWalkerSession constructor using the [TreeWalkerParameters.ForgeAct
 See [EvaluateDynamicProperty Code Samples](#EvaluateDynamicProperty)
 
 ## GetLastTreeAction
+#### Description
+Gets the last committed TreeActionKey from the ForgeState. This is committed each time a new ActionResponse gets committed. Forge calls this inside GetLastActionResponse.
+
 ## GetLastActionResponse GetLastActionResponseAsync
+#### Description
+Gets the last executed TreeAction's ActionResponse data from the ForgeState.
+
 ## GetOutput GetOutputAsync
+Gets the ActionResponse data from the ForgeState for the given TreeActionKey.
+
 ## public static strings
+* ActionResponseSuffix = "_AR"; - The ActionResponse suffix appended to the end of the key in forgeState that maps to an ActionResponse. Key: <SessionId>_<TreeActionKey>_AR
+* CurrentTreeNodeSuffix = "CTN"; - The CurrentTreeNode suffix appended to the end of the key in forgeState that maps to the current TreeNode being walked. Key: <SessionId>_CTN
+* LastTreeActionSuffix = "LTA"; - The LastTreeAction suffix appended to the end of the key in forgeState that maps to the last TreeAction that was committed. Key: <SessionId>_LTA
+* IntermediatesSuffix = "_Int"; - The Intermediates suffix appended to the end of the key in forgeState that maps to an ActionContext's GetIntermediates object. Key: <SessionId>_<TreeActionKey>_Int
+* TreeInputSuffix = "TI"; - The TreeInput suffix appended to the end of the key in forgeState that maps to this tree walking session's TreeInput object. Key: <SessionId>_TI
+* PreviousActionResponseSuffix = "_PAR"; - The PreviousActionResponse suffix appended to the end of the key in forgeState that maps to a previously persisted ActionResponse. When a TreeNodeKey in a tree walking session was previously successfully visited, the ActionResponses get wiped and persisted to PreviousActionResponse. GetPreviousActionResponse method is available in ActionContext. Key: <SessionId>_<TreeActionKey>_PAR
+* LeafNodeSummaryAction = "LeafNodeSummaryAction"; - The name of the native LeafNodeSummaryAction.
+* DefaultTreeName = "RootTree"; - The default TreeName if not specified in the TreeWalkerParameters.
 
 ***
 # TreeWalkerParameters
