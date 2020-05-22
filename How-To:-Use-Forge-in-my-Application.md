@@ -331,6 +331,14 @@ if (properties != null)
 ```
 
 ## CancellationToken Token
+#### Description
+The CancellationToken, upon cancellation request, will immediately halt the tree walking session. Any ForgeActions in progress will also see the cancellation request, though Forge tree walker will likely cancel out before receiving a response from any ForgeAction.
+
+[CancelWalkTree](#CancelWalkTree) can also be used to the same effect. Though this method cancels a linked token source created from the CancellationToken. This leaves the CancellationToken intact in case it is used for other purposes.
+
+#### Uses
+* It is recommended to give your application's CancellationToken here so that all TreeWalkerSessions can get cleaned up automatically upon replica failover.
+
 ## object UserContext
 ## Assembly ForgeActionsAssembly
 ## ScriptCache
