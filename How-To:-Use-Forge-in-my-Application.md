@@ -340,6 +340,71 @@ The CancellationToken, upon cancellation request, will immediately halt the tree
 * It is recommended to give your application's CancellationToken here so that all TreeWalkerSessions can get cleaned up automatically upon replica failover.
 
 ## object UserContext
+#### Description
+The UserContext is an object defined in your application that can be referenced when evaluating ForgeTree schema expressions and executing ForgeActions. This simple object plays a key role in making Forge highly extensible by connecting all the major contributors: application, ForgeTree, ForgeAction.
+
+Since the UserContext is defined in your application, this broadens the scope of Forge to your application.
+
+#### Uses
+* Initialize your UserContext with session-specific information.
+  * E.g. Let's say you are using Forge to recover from a faulted state that is triggered by getting a FaultedRequest. That FaultedRequest containing the fault information can be added as a property of UserContext. You can then use it in the ForgeTree to help choose the appropriate ForgeActions to execute.
+* Expose your application's data models in the UserContext. This allows you to dynamically access data in real time as you walk the tree sessions. Any data that could be accessible in a "normal" application can also be accessible in Forge.
+* Expose your application's microservices/relevant classes in the UserContext. This broadens the scope of your Forge sessions to the various classes inside your application.
+* Expose service clients with which your application interacts. This further broadens the scope of your Forge sessions, allowing them to make API calls to outside services.
+* Create helper methods to simplify long or complex patterns in ForgeTree schema. However, keep in mind that you want to keep the versatility on the ForgeTree. If you write logic in UserContext that could change often, it will require an app deployment each time versus a config/data deployment if you only need to update the ForgeTree.
+
+#### Code Samples
+* Initialize UserContext with data and interfaces necessary for successfully walking the tree.
+```cs
+ForgeUserContext userContext = new ForgeUserContext(
+    faultRequest, // Session-specific information about a fault request.
+    this.kafkaCallbacks, // Hook to application's data model through Kafka.
+    this.repairManager, // Microservice inside my application that manages fault requests.
+    this.rateLimitManager, // Microservice inside my application that handles rate limiting.
+    this.cancellationToken); // Application's cancellation token.
+```
+
+* Organize your data model in a way to intuitively retrieve the data.
+```yaml
+{
+    "ShouldSelect": "C#|!UserContext.Container.Exists"
+}
+```
+```cs
+private Lazy<ContainerObject> containerObject;
+public IContainerObject Container => this.containerObject.Value;
+
+public ForgeUserContext(...)
+{
+    // ...
+    this.containerObject = new Lazy<ContainerObject>(this.GetContainerObject);
+}
+
+private ContainerObject GetContainerObject()
+{
+    ResourceType resourceType = this.FaultRequest.ResourceType;
+    Guid resourceId = this.FaultRequest.ResourceId;
+
+    if (resourceType == ResourceType.Container && resourceId != Guid.Empty)
+    {
+        return new ContainerObject(resourceId, this.kafkaCallbacks, this.FaultRequest, this.cancellationToken);
+    }
+
+    return null;
+}
+```
+
+* Create helper methods to simplify long or complex patterns in ForgeTree schema.
+```yaml
+{
+    // Bad - In order to cast the Output, the amount of parenthesis make it difficult to read.
+    "ShouldSelect": "C#|((AbTestOutput)((await Session.GetOutputAsync(\"Run_AbTestAction\")).Output)).ChosenAction == \"NoOp\""
+
+    // Good - Creating a helper method in UserContext makes the line more human-readable.
+    "ShouldSelect": "C#|UserContext.GetActionResponseOutput<AbTestOutput>(\"Run_AbTestAction\").ChosenAction == \"NoOp\""
+}
+```
+
 ## Assembly ForgeActionsAssembly
 ## ScriptCache
 ## Dependencies
