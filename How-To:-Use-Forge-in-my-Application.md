@@ -474,6 +474,29 @@ public class TardigradeAction: BaseCommonAction
 ```
 
 ## Assembly ForgeActionsAssembly
+#### Description
+The Assembly containing ForgeActionAttribute tagged classes. From the Assembly, Forge uses reflection to create an ActionsMap which maps ActionNames to class Types that are tagged with the ForgeActionAttribute. These tagged classes make up the ForgeActions available to be called from the ForgeTree schema.
+
+More details here:
+* [How To: Author a ForgeAction - How Forge calls Actions](https://github.com/microsoft/Forge/wiki/How-To:-Author-a-ForgeAction#how-forge-calls-actions)
+
+#### Uses
+* Create ForgeAction classes by tagging them with the ForgeActionAttribute. All your ForgeActions should live in the same Assembly/csproj so Forge can find them all from the passed in Assembly.
+* Get the Assembly from one of your ForgeActions. See code sample below.
+
+#### Code Samples
+```cs
+TreeWalkerParameters parameters = new TreeWalkerParameters(
+    sessionId,
+    rootSchema,
+    forgeState,
+    this.forgeWrapperCallbacks,
+    this.cancellationToken)
+{
+    ForgeActionsAssembly = typeof(TardigradeAction).Assembly
+};
+```
+
 ## ScriptCache
 ## Dependencies
 ## ExternalExecutors
