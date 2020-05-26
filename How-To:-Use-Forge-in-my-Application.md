@@ -341,9 +341,7 @@ The CancellationToken, upon cancellation request, will immediately halt the tree
 
 ## object UserContext
 #### Description
-The UserContext is an object defined in your application that can be referenced when evaluating ForgeTree schema expressions and executing ForgeActions. This simple object plays a key role in making Forge highly extensible by connecting all the major contributors: application, ForgeTree, ForgeAction.
-
-Since the UserContext is defined in your application, this broadens the scope of Forge to your application.
+The UserContext is an object defined in your application that can be referenced when evaluating ForgeTree schema expressions and executing ForgeActions. This simple object plays a key role in making Forge highly extensible by connecting all the major contribution authors: application, ForgeTree, ForgeAction.
 
 #### Uses
 * Initialize your UserContext with session-specific information.
@@ -352,6 +350,8 @@ Since the UserContext is defined in your application, this broadens the scope of
 * Expose your application's microservices/relevant classes in the UserContext. This broadens the scope of your Forge sessions to the various classes inside your application.
 * Expose service clients with which your application interacts. This further broadens the scope of your Forge sessions, allowing them to make API calls to outside services.
 * Create helper methods to simplify long or complex patterns in ForgeTree schema. However, keep in mind that you want to keep the versatility on the ForgeTree. If you write logic in UserContext that could change often, it will require an app deployment each time versus a config/data deployment if you only need to update the ForgeTree.
+* Set up interfaces to limit the scope of access for specific authors.
+  * E.g. Perhaps you do not want your ForgeAction authors to have full access to everything inside your UserContext. You can create an interface and only expose that interface to the ForgeAction authors. See code sample below.
 
 #### Code Samples
 * Initialize UserContext with data and interfaces necessary for successfully walking the tree.
@@ -402,6 +402,74 @@ private ContainerObject GetContainerObject()
 
     // Good - Creating a helper method in UserContext makes the line more human-readable.
     "ShouldSelect": "C#|UserContext.GetActionResponseOutput<AbTestOutput>(\"Run_AbTestAction\").ChosenAction == \"NoOp\""
+}
+```
+```cs
+public T GetActionResponseOutput<T>(string treeActionKey)
+{
+    ActionResponse actionResponse = this.GetActionResponse(treeActionKey);
+
+    if (actionResponse != null && actionResponse.Status == Status.Success.ToString())
+    {
+        return this.Cast<T>(actionResponse.Output);
+    }
+
+    return default;
+}
+
+public T Cast<T>(object obj)
+{
+    if (obj is JObject)
+    {
+        return ((JObject)obj).ToObject<T>();
+    }
+
+    if (obj is T)
+    {
+        return (T)obj;
+    }
+
+    string s = JsonConvert.SerializeObject(obj);
+    return JsonConvert.DeserializeObject<T>(s);
+}
+```
+
+* Set up interfaces to limit the scope of access for specific authors, such as the ForgeAction authors.
+```cs
+public interface IForgeUserContext
+{
+    // Expose the IFCL client interface.
+    IFCL FCL { get; }
+}
+
+// Implement the interface.
+public class ForgeUserContext : IForgeUserContext {}
+
+// Add an inheritance layer to only expose the IForgeUserContext to the ForgeAction authors.
+public abstract class BaseCommonAction : BaseAction
+{
+    public IForgeUserContext UserContext { get; private set; }
+
+    public override Task<ActionResponse> RunAction(ActionContext actionContext)
+    {
+        // The passed in UserContext into the TreeWalkerSession should implement the IForgeUserContext interface.
+        this.UserContext = (IForgeUserContext)actionContext.UserContext;
+        // ...
+
+        return this.RunAction();
+    }
+
+    public abstract Task<ActionResponse> RunAction();
+}
+
+// Use the IForgeUserContext interface in your ForgeActions.
+[ForgeAction]
+public class TardigradeAction: BaseCommonAction
+{
+    public override async Task<ActionResponse> RunAction()
+    {
+        await this.UserContext.FCL.ExecuteTardigrade();
+    }
 }
 ```
 
