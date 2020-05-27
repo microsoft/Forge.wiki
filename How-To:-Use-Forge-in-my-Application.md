@@ -525,6 +525,50 @@ TreeWalkerParameters parameters = new TreeWalkerParameters(
 ```
 
 ## Dependencies
+#### Description
+List<Type> of dependencies required to evaluate Roslyn expressions found in the ForgeTree schema.
+
+Forge's internal ExpressionExecutor class that evaluates Roslyn expressions has a limited amount of references by default (System and System.Threading.Tasks). Any other Types that are used directly in a Roslyn expression must be added to this Dependencies list for the Roslyn script to compile and execute successfully.
+
+Note that you can use object Types indirectly without adding them to the Dependencies list. For example, "C#|Session.GetLastActionResponse.Output" uses an ActionResponse Type without ActionResponse being added as a Dependency.
+
+Note that the entire Namespace of each Type in Dependencies get added as references. So be mindful of the scope of each Type's Namespace.
+
+#### Uses
+* Add a Type Dependency when you need to use the type directly in a Roslyn expression. Examples include: referencing an enum, casting a specific type.
+
+#### Code Samples
+```cs
+public enum Status
+{
+    Success = 0,
+    Failure = 1,
+    Timeout = 2,
+    Pending = 3
+}
+
+TreeWalkerParameters parameters = new TreeWalkerParameters(
+    sessionId,
+    rootSchema,
+    forgeState,
+    this.forgeWrapperCallbacks,
+    this.cancellationToken)
+{
+    // ...
+    Dependencies = new List<Type>() { typeof(Status), typeof(AbTestOutput) }
+};
+```
+```yaml
+{
+    "ShouldSelect": "C#|(await Session.GetLastActionResponseAsync()).Status == Status.Success.ToString()"
+}
+```
+```yaml
+{
+    "ShouldSelect": "C#|UserContext.GetActionResponseOutput<AbTestOutput>(\"Run_AbTestAction\").ChosenAction == \"NoOp\""
+}
+```
+
 ## ExternalExecutors
 ## InitializeSubroutineTree
 ## Guid RootSessionId
