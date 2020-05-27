@@ -570,6 +570,41 @@ TreeWalkerParameters parameters = new TreeWalkerParameters(
 ```
 
 ## ExternalExecutors
+#### Description
+External executors work similarly to the built-in Roslyn evaluator, but use their own string match and evaluation logic on ForgeTree schema expressions.
+
+The key is the string that Forge will attempt to match string schema properties against. Similar to "C#|" for Roslyn expressions, Forge will check if string schema properties StartsWith any of the ExternalExecutor keys.
+
+The value is the Func that Forge calls when the string key matches. This Func<string, CancellationToken, Task<object>>> takes the expression and token, and should return the expected value type. The expression is the string schema property with the key prefix taken out.
+
+#### Uses
+* Use ExternalExecutors to parse different languages. For example, you could add a "powershell|" external executor that evaluates powershell commands.
+* Use ExternalExecutors to create your own Roslyn evaluator with custom logic. The built-in ExpressionExecutor hardcodes all expressions to return a value like this: string.Format("return {0};", expression). This simplifies expressions since they all must return a value. This also prevents folks from easily/accidentally setting state, which could be dangerous. However, if you wished to override this behavior, you have the tools to do that.
+
+#### Code Samples
+```cs
+Dictionary<string, Func<string, CancellationToken, Task<object>>> externalExecutors
+    = new Dictionary<string, Func<string, CancellationToken, Task<object>>>();
+externalExecutors.Add("powershell|", PowershellExecutor.EvaluateExpression);
+
+TreeWalkerParameters parameters = new TreeWalkerParameters(
+    sessionId,
+    rootSchema,
+    forgeState,
+    this.forgeWrapperCallbacks,
+    this.cancellationToken)
+{
+    // ...
+    ExternalExecutors = externalExecutors
+};
+
+public class PowershellExecutor
+{
+    // ...
+    public async Task<object> EvaluateExpression(string expression, CancellationToken ct) {...}
+}
+```
+
 ## InitializeSubroutineTree
 ## Guid RootSessionId
 ## string TreeName
