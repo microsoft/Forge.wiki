@@ -1,4 +1,4 @@
-[How To: Use Forge in my Application](#How-To:-Use-Forge-in-my-Application)
+_This page gives in-depth details of how to use Forge features in your application. It includes suggested use-cases with code samples, making it easy to copy/paste into your application and adapt it to your needs. If you notice anything missing or incorrect, please use the "Issues" tab to bring it to attention, thank you!_
 
 [TreeWalkerSession](#TreeWalkerSession)
 * [GetCurrentTreeNode](#GetCurrentTreeNode)
@@ -29,20 +29,9 @@
 * [string TreeName](#string-TreeName)
 * [object TreeInput](#object-TreeInput)
 
-[ITreeWalkerCallbacks](#ITreeWalkerCallbacks)
-* [BeforeVisitNode](#BeforeVisitNode)
-* [AfterVisitNode](#AfterVisitNode)
-
-[IForgeDictionary](#IForgeDictionary)
-* [Get Set Remove](#Get-Set-Remove)
-* [UpdateKeyPrefix](#UpdateKeyPrefix)
-* [GetKeyPrefix](#GetKeyPrefix)
-
-# How To: Use Forge in my Application
-This page gives in-depth details of how to use Forge features in your application. It includes suggested use-cases with code samples, making it easy to copy/paste into your application and adapt it to your needs.
-
 ***
 # TreeWalkerSession
+The TreeWalkerSession tries to walk the given ForgeTree schema to completion. It holds the logic for walking the ForgeTree schema, executing ForgeActions, and calling callbacks.
 
 ## GetCurrentTreeNode
 
@@ -248,6 +237,7 @@ Gets the ActionResponse data from the ForgeState for the given TreeActionKey.
 
 ***
 # TreeWalkerParameters
+The TreeWalkerParameters class contains the required and optional properties used to instantiate a TreeWalkerSession.
 
 ## Guid SessionId
 #### Description
@@ -270,11 +260,14 @@ Stores information that is relevant to TreeWalker while walking the tree, such a
 More details here:
 * [ForgeOverview - Internal Memory Store](https://github.com/microsoft/Forge/wiki/ForgeOverview#internal-memory-store)
 * [State Persistence through ServiceFabric](https://github.com/microsoft/Forge/wiki/How-To:-Extend-Forge-in-my-Application#State-Persistence-through-ServiceFabric)
+* [IForgeDictionary.cs](https://github.com/microsoft/Forge/blob/master/Forge.TreeWalker/src/IForgeDictionary.cs)
+* [ForgeDictionary.cs](https://github.com/microsoft/Forge/blob/master/Forge.TreeWalker/src/ForgeDictionary.cs)
 
 #### Uses
 * You can use the same IForgeDictionary backing store across multiple TreeWalkerSessions. This is possible because ForgeDictionary prefixes the RootSessionId and SessionId to all keys when getting/setting values. This limits the scope of each Session to only that Session's state. This allows many Sessions to save state to a single dictionary, since their keys will not collide.
 * ForgeDictionary implements IForgeDictionary, uses a local Dictionary as its backing store, and can be used in applications that do not require persisted state. This may be good enough for your application if you are okay to restart the whole tree walking session in case of rehydration/failover of your app.
 * Used indirectly from ForgeTree schema through ITreeSession to get ActionResponses. Ex) "C#|Session.GetLastActionResponse().Status == \"Success\""
+* When implementing your own IForgeDictionary, it is important to use similar logic as ForgeDictionary with regards to using a KeyPrefix. This is typically RootSessionId_SessionId_. The KeyPrefix should always precede the key when using the forgeStateTable to limit the scope to the current SessionId.
 
 ## ITreeWalkerCallbacks Callbacks
 #### Description
@@ -286,6 +279,7 @@ AfterVisitNode is called after visiting each node, even if there is an exception
 
 More details here:
 * [Extending Forge in my Application - RateLimiting example](https://github.com/microsoft/Forge/wiki/How-To:-Extend-Forge-in-my-Application#RateLimiting)
+* [ITreeWalkerCallbacks.cs](https://github.com/microsoft/Forge/blob/master/Forge.TreeWalker/src/ITreeWalkerCallbacks.cs)
 
 #### Uses
 * Before and AfterVisitNode are great places to add [logging](https://github.com/microsoft/Forge/wiki/How-To:-Extend-Forge-in-my-Application#logging-story-and-forgeeditor-diagnose-mode). Add logging to these callbacks, ForgeActions, and Before/After WalkTree in your application to compile a complete diagnostic view of your tree walking session.
@@ -774,16 +768,3 @@ Note that TreeInput gets persisted to ForgeState inside TreeWalkerSession constr
     }
 }
 ```
-
-***
-# ITreeWalkerCallbacks
-
-## BeforeVisitNode
-## AfterVisitNode
-
-***
-# IForgeDictionary
-
-## Get Set Remove
-## UpdateKeyPrefix
-## GetKeyPrefix
