@@ -614,8 +614,6 @@ The delegate called by Forge when executing SubroutineActions to get an initiali
 4. Use the same RootSessionId.
 5. Other parameters can stay the same or be changed. For example, the App could use a different UserContext or ForgeActionsAssembly for different ForgeTrees if they desire.
 
-public Func<SubroutineInput, Guid, TreeWalkerParameters, TreeWalkerSession> InitializeSubroutineTree { get; set; }
-
 More details here:
 * [ForgeOverview - Subroutines](https://github.com/microsoft/Forge/wiki/ForgeOverview#subroutines)
 * [SubroutineAction.cs](https://github.com/microsoft/Forge/blob/master/Forge.TreeWalker/src/SubroutineAction.cs)
@@ -650,6 +648,14 @@ private TreeWalkerSession InitializeSubroutineTree(SubroutineInput subroutineInp
 ```
 
 ## Guid RootSessionId
+#### Description
+The unique identifier of a tree walking session started by your application. This RootSessionId should be the same for all Subroutine sessions kicked off from the root session. Each root session should have its own unique identifier.
+
+RootSessionId will be set to SessionId if not initialized.
+
+#### Uses
+* Set the RootSessionId of Subroutine sessions to the same value as the parent. This allows you to track the root session and all Subroutine sessions with a single Guid. This is helpful for logging. You cannot rely on SessionId since Forge will create unique SessionIds for each Subroutine session to help it keep track of its internal state.
+
 ## string TreeName
 ## object TreeInput
 
