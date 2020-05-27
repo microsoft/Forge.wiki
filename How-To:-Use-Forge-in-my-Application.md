@@ -606,6 +606,49 @@ public class PowershellExecutor
 ```
 
 ## InitializeSubroutineTree
+#### Description
+The delegate called by Forge when executing SubroutineActions to get an initialized TreeWalkerSession that Forge will call WalkTree upon. The TreeWalkerSession should be set up according to the input to execute the Subroutine session. Typically this delegate is expected to:
+1. Create new TreeWalkerParameters with passed in TreeName and TreeInput.
+2. Update the JsonSchema that maps from the passed in TreeName.
+3. Create a new ForgeState object. It is important for Subroutine sessions to have their own ForgeState object since the private keyPrefix gets updated.
+4. Use the same RootSessionId.
+5. Other parameters can stay the same or be changed. For example, the App could use a different UserContext or ForgeActionsAssembly for different ForgeTrees if they desire.
+
+public Func<SubroutineInput, Guid, TreeWalkerParameters, TreeWalkerSession> InitializeSubroutineTree { get; set; }
+
+More details here:
+* [ForgeOverview - Subroutines](https://github.com/microsoft/Forge/wiki/ForgeOverview#subroutines)
+* [SubroutineAction.cs](https://github.com/microsoft/Forge/blob/master/Forge.TreeWalker/src/SubroutineAction.cs)
+* [Implementation of InitializeSubroutineTree in TreeWalkerUnitTests.cs](https://github.com/microsoft/Forge/blob/master/Forge.TreeWalker.UnitTests/test/TreeWalkerUnitTests.cs#L1079)
+
+#### Uses
+* Use Subroutines to break up large ForgeTree schema files into multiple files. If a ForgeTree gets too large, it can become more difficult to view in ForgeEditor and reason about intuitively. Editing large JSON files are also more prone to hitting merge conflicts. Having multiple files also allows you to update the files independently, enabling independent flighting or hotpatching.
+* Compartmentalize ForgeTree schema files by author or scenario. This is especially helpful when multiple contributors across multiple teams are authoring ForgeTrees. Having separate files per author or scenario helps reduce merge conflicts, and makes for simpler trees to view and comprehend.
+
+#### Code Samples
+```cs
+private TreeWalkerSession InitializeSubroutineTree(SubroutineInput subroutineInput, Guid subroutineSessionId, TreeWalkerParameters parentParameters)
+{
+    string jsonSchema = JsonConvert.SerializeObject(forgeTrees[subroutineInput.TreeName]);
+    TreeWalkerParameters subroutineParameters = new TreeWalkerParameters(
+        subroutineSessionId,
+        jsonSchema,
+        new ForgeDictionary(new Dictionary<string, object>(), parentParameters.RootSessionId, subroutineSessionId),
+        this.callbacks,
+        this.token)
+    {
+        UserContext = this.UserContext,
+        ForgeActionsAssembly = typeof(CollectDiagnosticsAction).Assembly,
+        InitializeSubroutineTree = this.InitializeSubroutineTree,
+        RootSessionId = parentParameters.RootSessionId,
+        TreeName = subroutineInput.TreeName,
+        TreeInput = subroutineInput.TreeInput
+    };
+
+    return new TreeWalkerSession(subroutineParameters);
+}
+```
+
 ## Guid RootSessionId
 ## string TreeName
 ## object TreeInput
