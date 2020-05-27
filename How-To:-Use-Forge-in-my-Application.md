@@ -625,9 +625,13 @@ More details here:
 
 #### Code Samples
 ```cs
+// The JsonSchema contains a dictionary mapping key TreeName to ForgeTree.
+// This allows for multiple ForgeTree schemas to exist in a single file or across multiple files.
+this.forgeTrees = JsonConvert.DeserializeObject<Dictionary<string, ForgeTree>>(jsonSchema);
+
 private TreeWalkerSession InitializeSubroutineTree(SubroutineInput subroutineInput, Guid subroutineSessionId, TreeWalkerParameters parentParameters)
 {
-    string jsonSchema = JsonConvert.SerializeObject(forgeTrees[subroutineInput.TreeName]);
+    string jsonSchema = JsonConvert.SerializeObject(this.forgeTrees[subroutineInput.TreeName]);
     TreeWalkerParameters subroutineParameters = new TreeWalkerParameters(
         subroutineSessionId,
         jsonSchema,
@@ -657,6 +661,72 @@ RootSessionId will be set to SessionId if not initialized.
 * Set the RootSessionId of Subroutine sessions to the same value as the parent. This allows you to track the root session and all Subroutine sessions with a single Guid. This is helpful for logging. You cannot rely on SessionId since Forge will create unique SessionIds for each Subroutine session to help it keep track of its internal state.
 
 ## string TreeName
+#### Description
+The name of the ForgeTree in the JsonSchema.
+
+For Subroutines, this is evaluated from the SubroutineInput on the schema.
+
+Forge passes the TreeName to the BeforeVisitNode/AfterVisitNode callbacks, as well as in the ActionContext passed to ForgeActions.
+
+"RootTree" will be used as TreeName if not specified.
+
+More details here:
+* [InitializeSubroutineTree](https://github.com/microsoft/Forge/wiki/How-To:-Use-Forge-in-my-Application#initializesubroutinetree)
+* [SubroutineSchema.json example](https://github.com/microsoft/Forge/blob/master/Forge.TreeWalker.UnitTests/test/ExampleSchemas/SubroutineSchema.json)
+
+#### Uses
+* TreeName is recommended to be utilized when you have multiple ForgeTree schemas (Subroutines) across one or multiple files. It can be used to create a ForgeTrees dictionary mapping key TreeName to its corresponding ForgeTree. Even though you must pass in a ForgeTree to Forge TreeWalkerSession, it is helpful to organize your schema files as dictionaries of ForgeTrees in your application.
+
+#### Code Samples
+```yaml
+{
+    "ParentTree": {
+        "Tree": {
+            "Root": {
+                "Type": "Subroutine",
+                "Actions": {
+                    "Root_Subroutine": {
+                        "Action": "SubroutineAction",
+                        "Input": {
+                            "TreeName": "SubroutineTree",
+                            "TreeInput": {
+                                "TestStatusCode": 10
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "SubroutineTree": {
+        "RootTreeNodeKey": "StartingNode",
+        "Tree": {
+            "StartingNode": {
+                "Type": "Leaf",
+                "Actions": {
+                    "Root_LeafNodeSummaryAction": {
+                        "Action": "LeafNodeSummaryAction",
+                        "Input": {
+                            "Status": "Success",
+                            "StatusCode": "C#|(int)TreeInput.TestStatusCode"
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+```
+```cs
+private Dictionary<string, ForgeTree> forgeTrees = new Dictionary<string, ForgeTree>();
+
+// Initialize by deserializing a string jsonSchema file containing a Dictionary of TreeName to ForgeTree.
+this.forgeTrees = JsonConvert.DeserializeObject<Dictionary<string, ForgeTree>>(jsonSchema);
+
+// Inside InitializeSubroutineTree, grab the ForgeTree schema from the given TreeName.
+string jsonSchema = JsonConvert.SerializeObject(forgeTrees[subroutineInput.TreeName]);
+```
+
 ## object TreeInput
 
 ***
