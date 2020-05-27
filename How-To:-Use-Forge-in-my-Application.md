@@ -493,11 +493,37 @@ TreeWalkerParameters parameters = new TreeWalkerParameters(
     this.forgeWrapperCallbacks,
     this.cancellationToken)
 {
+    // ...
     ForgeActionsAssembly = typeof(TardigradeAction).Assembly
 };
 ```
 
 ## ScriptCache
+#### Description
+The Script cache used by Forge's internal ExpressionExecutor to cache and re-use compiled Roslyn scripts. Using this is highly recommended to speed up Forge tree walker if your application kicks off multiple tree walker sessions in its lifetime.
+
+There is an upfront cost when executing each unique Roslyn script from the ForgeTree schema ("C#|..."). You must pay this cost each time your application boots up fresh (after a failover, rehydration, replica leader election, etc..). Each expression gets dynamically compiled at runtime, which can take roughly 500-2000ms. After compiling the Script once, it gets executed quickly on subsequent calls. So when multiple tree walker sessions hit the same Roslyn expression, the first session would pay the cost of compiling the Script, and all future sessions would execute the expression quickly.
+
+#### Uses
+* Simply initialize a single ScriptCache in your application. Pass the same ScriptCache dictionary to every tree walker session.
+* Warm up or prime the ScriptCache in the background when your application starts to avoid the cost while walking tree sessions.
+
+#### Code Samples
+```cs
+private ConcurrentDictionary<string, Script<object>> scriptCache = new ConcurrentDictionary<string, Script<object>>();
+
+TreeWalkerParameters parameters = new TreeWalkerParameters(
+    sessionId,
+    rootSchema,
+    forgeState,
+    this.forgeWrapperCallbacks,
+    this.cancellationToken)
+{
+    // ...
+    ScriptCache = this.scriptCache
+};
+```
+
 ## Dependencies
 ## ExternalExecutors
 ## InitializeSubroutineTree
