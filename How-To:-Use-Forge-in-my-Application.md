@@ -662,13 +662,9 @@ RootSessionId will be set to SessionId if not initialized.
 
 ## string TreeName
 #### Description
-The name of the ForgeTree in the JsonSchema.
-
-For Subroutines, this is evaluated from the SubroutineInput on the schema.
+The name of the ForgeTree in the JsonSchema. For Subroutines, this is evaluated from the SubroutineInput on the schema. "RootTree" will be used as TreeName if not specified.
 
 Forge passes the TreeName to the BeforeVisitNode/AfterVisitNode callbacks, as well as in the ActionContext passed to ForgeActions.
-
-"RootTree" will be used as TreeName if not specified.
 
 More details here:
 * [InitializeSubroutineTree](https://github.com/microsoft/Forge/wiki/How-To:-Use-Forge-in-my-Application#initializesubroutinetree)
@@ -728,6 +724,56 @@ string jsonSchema = JsonConvert.SerializeObject(forgeTrees[subroutineInput.TreeN
 ```
 
 ## object TreeInput
+#### Description
+The dynamic TreeInput object for this tree walking session. This is passed in to the root session by the application. For Subroutines, this is evaluated from the SubroutineInput on the ForgeTree schema.
+
+TreeInput is able to be referenced when evaluating schema expressions. It can be any JSON property type, including a string, number, boolean, object, dictionary, and array.
+
+Note that TreeInput gets persisted to ForgeState inside TreeWalkerSession constructor. If a Subroutine session gets rehydrated, the TreeInput will not be recalculated and instead the persisted TreeInput will be used.
+
+#### Uses
+* TreeInput is to SubroutineAction, what ActionInput is to ForgeActions. They allow you to pass in an object that you can then use to change the logic/parameters/etc.. of your action.
+* Use TreeInput as a string representing the "Scenario" of the caller. Inside the Subroutine tree, decide which path to visit depending on the passed in TreeInput scenario.
+* TreeInput is not typically used in the "RootTree" since the application is calling it, so anything you would want to add to TreeInput could be added to UserContext instead. However, TreeInput could be used if you wanted to only expose some data to the RootTree on not the Subroutine sessions.
+
+#### Code Samples
+```yaml
+{
+    "RootTree": {
+        "Tree": {
+            "Root": {
+                "Type": "Subroutine",
+                "Actions": {
+                    "Root_Subroutine": {
+                        "Action": "SubroutineAction",
+                        "Input": {
+                            "TreeName": "SubroutineTree",
+                            "TreeInput": "Scenario_One"
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "SubroutineTree": {
+        "RootTreeNodeKey": "StartingNode",
+        "Tree": {
+            "StartingNode": {
+                "Type": "Selection",
+                "ChildSelector": [
+                    {
+                        "ShouldSelect": "C#|(string)TreeInput == \"Scenario_One\"",
+                        "Child": "Scenario_One"
+                    }
+                ]
+            },
+            "Scenario_One": {
+                "Type": "Leaf"
+            }
+        }
+    }
+}
+```
 
 ***
 # ITreeWalkerCallbacks
