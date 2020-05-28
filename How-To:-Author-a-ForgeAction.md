@@ -46,7 +46,7 @@ namespace Foo.ForgeActions
 [ForgeAction(InputType : typeof(FooInput))]
 ```
 Forge uses reflection to find all classes that are tagged with the ForgeActionAttribute inside the ForgeActionsAssembly passed in TreeWalkerParameters.
-The class name is used as the TreeActionKey in the ForgeSchema.
+The class name is used in the TreeAction.Action property in the ForgeSchema.
 
 This Attribute contains a single optional parameter, the InputType.
 InputType should be included if the Action wishes for Forge to instantiate that object from the ForgeSchema and pass it to the Action.
