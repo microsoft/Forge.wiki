@@ -327,6 +327,41 @@ Our next TreeNode is a Leaf node. Leaf type nodes have the following behavior:
 
 Since they cannot have children, Leaf nodes are used as a clear indicator for the end of tree paths.
 
+### TreeAction LeafNodeSummaryAction
+```yaml
+        "Tardigrade_Success": {
+            "Type": "Leaf",
+                "Actions": {
+                    "LeafNodeSummaryAction_Tardigrade_Success": {
+                        "Action": "LeafNodeSummaryAction",
+                        "Input": {
+                            "Status": "C#|string.Format(\"{0}_{1}\", \"ContainerFaultScenario\", (await Session.GetLastActionResponseAsync()).Status)",
+                            "StatusCode": 0,
+                            "Output": {
+                                "ActionOutput": "C#|(await Session.GetLastActionResponseAsync()).Output",
+                                "DiagnosticsOutput": "C#|(await Session.GetOutputAsync(\"Container_CollectDiagnosticsAction\")).Output"
+                            }
+                        }
+                    }
+                }
+        },
+```
+
+##### LeafNodeSummaryAction
+The LeafNodeSummaryAction is a native ForgeAction, and can be optionally executed from Leaf type TreeNodes.
+
+This Action takes an ActionResponse as its ActionInput, either as an object or as properties, and commits this object as its ActionResponse.
+
+This Action is intended to give schema authors the ability to cleanly end a tree walking path with a customized summary.
+
+##### LeafNodeSummaryAction example
+The Input is of type ActionResponse, which defines a string Status, int StatusCode, and object Output. In the example, we see a few different ways to set these properties.
+* Status is set as a Roslyn expression which combines the previous ActionResponse.Status with a hardcoded "scenario" string.
+* StatusCode is simply set to 0.
+* Output in this case is a dynamic object with 2 dynamically defined properties. ActionOutput is set as the previous ActionReponse.Output. DiagnosticsOutput is set as the ActionResponse.Output of Container_CollectDiagnosticsAction.
+
+LeafNodeSummaryActions are particularly useful in Subroutines, since SubroutineActions return the GetLastActionResponse as its ActionResponse. So ending paths in a Subroutine with a LeafNodeSummaryAction allows you to predictably set the ActionResponse of the SubroutineAction calling your Subroutine.
+
 ## Creating your first ForgeTree
 
 ## Roslyn and C#|
