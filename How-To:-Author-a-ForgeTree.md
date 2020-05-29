@@ -312,6 +312,21 @@ Few things to note:
 * Not all properties of TardigradeInput were used in the TreeAction.Input. Since Forge initializes the TardigradeInput object, the default value of PollingIntervalInMilliseconds will be set without having to specify in the TreeAction.Input.
 * AdditionalDetails has no default value and was not specified in the TreeAction.Input, so it will be null. The ForgeAction is expected to handle this gracefully, or the author should require the property to be specified in TreeAction.Input by utilizing the ForgeSchemaValidationRules.
 
+### TreeNode Leaf TreeNodeType
+```yaml
+        "Tardigrade_Failure": {
+            "Type": "Leaf"
+        },
+```
+
+##### Leaf TreeNodeType
+Our next TreeNode is a Leaf node. Leaf type nodes have the following behavior:
+* Only TreeNodeType that does not allow ChildSelectors.
+* Optionally can execute the native LeafNodeSummaryAction. No other ForgeActions can be executed on Leaf nodes, and only one LeafNodeSummaryAction can be executed.
+* Does not consume the TreeNode Timeout.
+
+Since they cannot have children, Leaf nodes are used as a clear indicator for the end of tree paths.
+
 ## Creating your first ForgeTree
 
 ## Roslyn and C#|
