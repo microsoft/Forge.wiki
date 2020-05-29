@@ -210,7 +210,7 @@ ChildSelectors define the connections to child TreeNodes, as well as the conditi
 * ShouldSelect - A string code-snippet that can be parsed and evaluated to a boolean value. If the expression is true, visit the attached Child TreeNode. If the expression is empty, evaluate to true by default. We'll dive more into "C#|" and Roslyn further down. For now, you can read the first ShouldSelect statement as follows: If the ResourceType equals Container, then visit the Container TreeNode.
 * Child - The string TreeNodeKey that will be visited if the attached ShouldSelect expression evaluates to true.
 
-### TreeNode - Action TreeNodeType
+### TreeNode - Action TreeNodeType and Actions
 ```yaml
         "Container": {
             "Type": "Action",
@@ -228,6 +228,8 @@ ChildSelectors define the connections to child TreeNodes, as well as the conditi
             ]
         },
 ```
+
+##### Action TreeNodeType
 Our next TreeNode is an Action node. Action type nodes have the following behavior:
 * Executes Actions. Must contain at least one Action.
 * If multiple Actions are defined, executes them all in parallel.
@@ -235,10 +237,80 @@ Our next TreeNode is an Action node. Action type nodes have the following behavi
 * Optionally, ChildSelector can be defined. Child selection happens after executing Actions, as long as there are no unhandled exceptions/timeouts.
 * Optionally, TreeNode-level Timeout can be defined. This is the timeout in milliseconds for executing all TreeActions. If the timeout is hit, a TimeoutException will be thrown and the tree walker session will be cancelled.
 
-##### TreeAction Actions
+##### TreeNode Actions
 Actions is a dictionary that maps unique TreeActionKey strings to TreeActions. In the example we see several TreeActionKeys, such as: CollectDiagnosticsAction_Container, TardigradeAction_Tardigrade, etc..
 
-TreeActionKeys must be unique across each ForgeTree. This is required because Forge uses the TreeActionKey when persisting some state. Optionally, the application owner could decide to enforce globally unique TreeActionKeys across all ForgeTrees.
+TreeActionKeys must be unique across each ForgeTree. This is required because Forge uses the TreeActionKey when persisting some state. The application owner could also decide to enforce globally unique TreeActionKeys. Global uniqueness allows TreeActionKeys by themselves to be a strong key, instead of having to couple it with TreeNode or TreeName.
+
+### TreeAction - ActionName and ActionInput
+```yaml
+        "Tardigrade": {
+            "Type": "Action",
+            "Actions": {
+                "TardigradeAction_Tardigrade": {
+                    "Action": "TardigradeAction",
+                    "Input": {
+                        "Context": "ContainerFault",
+                        "EnableV2": true,
+                        "DiagnosticData": "C#|Session.GetLastActionResponse().Output"
+                    }
+                }
+            },
+            "ChildSelector": [
+                {
+                    "Label": "Tardigrade_Success",
+                    "ShouldSelect": "C#|(await Session.GetOutputAsync(\"Tardigrade_TardigradeAction\")).Status == \"Success\"",
+                    "Child": "Tardigrade_Success"
+                },
+                {
+                    "Label": "Tardigrade_Failure",
+                    "Child": "Tardigrade_Failure"
+                }
+            ]
+        },
+```
+
+##### TreeAction.Action aka ActionName
+The string name that maps to a ForgeAction. In the example we see several ActionNames, such as: CollectDiagnosticsAction, TardigradeAction, LeafNodeSummaryAction, etc.. These all map to classes that have been tagged with the ForgeActionAttribute and inherit from Forge's BaseAction class.
+
+More details here:
+* [ForgeActionAttribute](https://github.com/microsoft/Forge/wiki/How-To:-Author-a-ForgeAction#forgeactionattribute)
+* [ForgeActionsAssembly](https://github.com/microsoft/Forge/wiki/How-To:-Use-Forge-in-my-Application#Assembly-ForgeActionsAssembly)
+
+##### TreeAction.Input aka ActionInput
+The Input property becomes the ActionInput object passed to the corresponding ForgeAction. Like other dynamic properties in the ForgeTree, this can be any supported JSON type including object, string, number, dictionary, array, etc.. Forge tree walker will dynamically evaluate the Input property while walking the tree, instantiate the object as the specified Type, and pass it to the ForgeAction.
+
+The recommended way to utilize ActionInput is for the ForgeAction to specify the desired InputType in the ForgeActionAttribute. This allows Forge tree walker to create the desired Type object, and fill its properties from the TreeAction.Input. This has the benefit of type safety for the ForgeAction author and ForgeTree author, since they are using the same data contract.
+
+The _not_ recommended to utilize ActionInput is for the ForgeAction to _not_ specify any InputType, but still allow the TreeAction.Input to be used. (Note: ForgeAction authors can choose which ForgeTree properties and values are allowed by utilizing the [ForgeSchemaValidationRules](https://github.com/microsoft/Forge/wiki/How-To:-Extend-Forge-in-my-Application#enforcing-forgetree-properties-with-json-schema-validation) if the application is utilizing that feature.) In this case, Forge will create a dynamic JObject from the TreeAction.Input. This is not recommended because you lose the type safety and data contract between ForgeAction author and ForgeTree author.
+
+ForgeActions can specify to not have any InputType, like we saw in the CollectDiagnosticsAction.
+
+More details here:
+* [FooInput class](https://github.com/microsoft/Forge/wiki/How-To:-Author-a-ForgeAction#fooinput-class)
+
+##### TreeAction.Input example
+In this example, we see the Input for TardigradeAction with 3 properties: Context, EnableV2, and DiagnosticsData. So the TardigradeInput class could be defined like this:
+```cs
+    [ForgeAction(InputType: typeof(TardigradeInput))]
+    public class TardigradeAction : BaseAction { ... }
+
+    public class TardigradeInput
+    {
+        public string Context { get; set; }
+        public bool EnableV2 { get; set; }
+        public DiagnosticData DiagnosticData { get; set; }
+        public long PollingIntervalInMilliseconds { get; set; } = 1000;
+        public string AdditionalDetails { get; set; }
+    }
+```
+
+Few things to note:
+* Notice the Types were aligned for the 3 properties specified in TreeAction.Input. Context given as a string, EnableV2 as a bool, and DiagnosticData given as DiagnosticData. Unexpected properties or types will likely result in an exception. E.g. An exception will be thrown if the TreeAction.Input tried to set DiagnosticData as a string, or tried to add an undefined property.
+* DiagnosticData came from a Roslyn expression that gets the ActionResponse.Output object from the CollectDiagnosticsAction. Not shown in the example is the ForgeAction defining the Output object as type DiagnosticData.
+* It is a common pattern in Forge to use either the results of previous ForgeActions or data from the UserContext as ActionInput.
+* Not all properties of TardigradeInput were used in the TreeAction.Input. Since Forge initializes the TardigradeInput object, the default value of PollingIntervalInMilliseconds will be set without having to specify in the TreeAction.Input.
+* AdditionalDetails has no default value and was not specified in the TreeAction.Input, so it will be null. The ForgeAction is expected to handle this gracefully, or the author should require the property to be specified in TreeAction.Input by utilizing the ForgeSchemaValidationRules.
 
 ## Creating your first ForgeTree
 
