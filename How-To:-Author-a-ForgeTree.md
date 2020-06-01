@@ -360,7 +360,35 @@ The Input is of type ActionResponse, which defines a string Status, int StatusCo
 * StatusCode is simply set to 0.
 * Output in this case is a dynamic object with 2 dynamically defined properties. ActionOutput is set as the previous ActionReponse.Output. DiagnosticsOutput is set as the ActionResponse.Output of Container_CollectDiagnosticsAction.
 
-LeafNodeSummaryActions are particularly useful in Subroutines, since SubroutineActions return the GetLastActionResponse as its ActionResponse. So ending paths in a Subroutine with a LeafNodeSummaryAction allows you to predictably set the ActionResponse of the SubroutineAction calling your Subroutine.
+LeafNodeSummaryActions are particularly useful in Subroutines, since SubroutineActions return the GetLastActionResponse as its ActionResponse. So ending paths in a Subroutine Tree with a LeafNodeSummaryAction allows you to predictably set the ActionResponse of the calling SubroutineAction.
+
+### TreeNode Properties
+```yaml
+        "Node": {
+            "Type": "Selection",
+            "Properties": {
+                "Notes": "Decision to Reboot or Evacuate is decided in UserContext.ShouldReboot()."
+            },
+            "ChildSelector": [
+                {
+                    "Label": "Reboot",
+                    "ShouldSelect": "C#|UserContext.ShouldReboot()",
+                    "Child": "Reboot"
+                },
+                {
+                    "Label": "Evacuate",
+                    "Child": "Evacuate"
+                }
+            ]
+        },
+```
+
+TreeNode.Properties is a dynamic object that gets evaluated by Forge and passed to the Before/AfterVisitNode callbacks. This property allows new functionality to be seamlessly piped into the tree model and consumed by the application.
+
+In this example, the application isn't actually consuming the object. Properties is being used to add comments to the JSON tree.
+
+More details here:
+* [RateLimiting example](https://github.com/microsoft/Forge/wiki/How-To:-Extend-Forge-in-my-Application#RateLimiting)
 
 ## Creating your first ForgeTree
 
