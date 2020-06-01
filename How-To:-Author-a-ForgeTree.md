@@ -136,8 +136,7 @@ This page provides a detailed guide how to author a ForgeTree and utilize the va
                     "Action": "RebootAction",
                     "RetryPolicy": {
                         "Type": "FixedCount",
-                        "MaxRetryCount": 3,
-                        "MinBackoffMs": 1000
+                        "MaxRetryCount": 3
                     },
                     "ContinuationOnRetryExhaustion": true
                 }
@@ -389,6 +388,54 @@ In this example, the application isn't actually consuming the object. Properties
 
 More details here:
 * [RateLimiting example](https://github.com/microsoft/Forge/wiki/How-To:-Extend-Forge-in-my-Application#RateLimiting)
+
+### TreeAction - RetryPolicy and ContinuationOnRetryExhaustion
+```yaml
+        "Reboot": {
+            "Type": "Action",
+            "Actions": {
+                "RebootAction_Reboot": {
+                    "Action": "RebootAction",
+                    "RetryPolicy": {
+                        "Type": "FixedCount",
+                        "MaxRetryCount": 3
+                    },
+                    "ContinuationOnRetryExhaustion": true
+                }
+            }
+        },
+```
+
+More details here:
+* [Forge behavior and how it changes based on RunAction response and ForgeSchema configuration](https://github.com/microsoft/Forge/wiki/How-To:-Author-a-ForgeAction#Forge-Behavior-and-how-it-changes-based-on-RunAction-response-and-ForgeSchema-configuration)
+
+#### TreeAction.RetryPolicy
+Our next TreeNode is an Action type node that defines a RetryPolicy. This is Forge's built-in retry functionality, and can be added to any ForgeAction. Whenever an exception is thrown while executing a ForgeAction, Forge tree walker will attempt to retry executing the Action according to the RetryPolicy and TreeAction.Timeout.
+
+Note that there are several non-retriable exceptions that will cause Forge tree walker to immediately halt/fail, including:
+* OperationCanceledException - Thrown when cancellation token is triggered.
+* ActionTimeoutException - Thrown when TreeAction.Timeout is hit.
+* EvaluateDynamicPropertyException - Thrown when Forge hits an exception while evaluating schema properties. This is usually thrown when evaluating TreeAction.Input or ShouldSelect statements. It is recommended to write UTs to verify schema properties can be successfully evaluated.
+
+Before adding a RetryPolicy to a ForgeAction, be sure to check with the ForgeAction author how they would like RetryPolicy to be utilized. Find more details in the above link regarding Forge behavior.
+
+#### RetryPolicy Properties
+**Type** - There are several types of retry policy available:
+* None - Do not retry. This is the default value.
+* FixedInterval - Retry at a fixed interval every MinBackoffMs.
+* ExponentialBackoff - Retry with an exponential backoff. Start with MinBackoffMs, then wait Math.Min(MinBackoffMs * 2^(retryCount), MaxBackoffMs).
+* FixedCount - Retry a fixed number of times based on RetryPolicy.MaxRetryCount. Wait RetryPolicy.MinBackoffMs between retries. (Note that Timeout values can be used with this retry type as well.)
+
+**MinBackoffMs** - Minimum backoff time in milliseconds. When retrying an action, wait at least this long before your next attempt. Set to 0 by default.
+
+**MaxBackoffMs** - Maximum backoff time in milliseconds. When retrying an action, wait at most this long before your next attempt. Set to 0 by default.
+
+**MaxRetryCount** - Maximum number of attempts to execute an action before failing. This property is only used when Type is RetryPolicyType.FixedCount. Default value is 1 (action runs only once and doesn't retry).
+
+#### TreeAction.ContinuationOnRetryExhaustion
+This boolean flag represents how to handle the exit of an action due to retry exhaustion. If false (default), then the tree walking session will halt/fail once retries are exhausted or no retries are specified. If true and retries are exhausted, the tree walking session will commit an ActionResponse with Status as "RetryExhaustedOnAction" before continuing on as if it were successful.
+
+Use this flag when you expect a ForgeAction could fail, and you would like to continue walking the tree.
 
 ## Creating your first ForgeTree
 
