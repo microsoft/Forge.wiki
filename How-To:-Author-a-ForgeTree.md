@@ -17,6 +17,7 @@ _This page provides a detailed guide how to author a ForgeTree and utilize the v
 ## Suggested Readings
 * [Overview of ForgeTree Properties](https://github.com/microsoft/Forge/wiki/ForgeOverview#Overview-of-ForgeTree-objects)
 * [How Forge TreeWalker Walks the ForgeTree](https://github.com/microsoft/Forge/wiki/ForgeOverview#How-Forge-TreeWalker-Walks-the-ForgeTree)
+* [ForgeTree.cs data contract](https://github.com/microsoft/Forge/blob/master/Forge.TreeWalker/contracts/ForgeTree.cs)
 
 ## Using the ForgeEditor
 
@@ -161,8 +162,11 @@ _This page provides a detailed guide how to author a ForgeTree and utilize the v
     "Tree": {
         "Root": {
 ```
+
+##### ForgeTree.Tree
 Tree is a dictionary that maps unique TreeNodeKey strings to TreeNodes. In the example we see several TreeNodeKeys, such as: Root, Container, Node, etc..
 
+##### ForgeTree.RootTreeNodeKey
 RootTreeNodeKey defines the suggested "Root" TreeNodeKey that should be visited first when walking the tree. Without this property, the callers of WalkTree would not know which TreeNodeKey to visit first since the TreeNodes are organized in a dictionary.
 
 The default value of RootTreeNodeKey is "Root."
@@ -185,17 +189,17 @@ The default value of RootTreeNodeKey is "Root."
             ]
         },
 ```
-##### Selection TreeNodeType
+##### TreeNodeType.Selection
 Let's look at our first TreeNode, which is a Selection node. There are 4 TreeNodeTypes: Selection, Action, Leaf, and Subroutine. Selection type nodes have the following behavior:
 * ChildSelector property is defined. Attempts to select a child node to visit next.
 * Does not execute Actions.
 * Does not consume the TreeNode Timeout.
 * Shows up as a diamond in ForgeEditor.
 
-##### ChildSelector
+##### TreeNode.ChildSelector
 ChildSelectors define the connections to child TreeNodes, as well as the conditions required to visit each child. Several TreeNodeTypes can use ChildSelectors, including: Selection, Action, and Subroutine. Let's break down each property:
 * Label - This is used only in ForgeEditor for visualization purposes. It is the text that hovers above each child TreeNode. Recommend using this to describe the ShouldSelect statement. This gives context to why the child is being visited.
-* ShouldSelect - A string code-snippet that can be parsed and evaluated to a boolean value. If the expression is true, visit the attached Child TreeNode. If the expression is empty, evaluate to true by default. We'll dive more into "C#|" and Roslyn further down. For now, you can read the first ShouldSelect statement as follows: If the ResourceType equals Container, then visit the Container TreeNode.
+* ShouldSelect - A string code-snippet that can be parsed and evaluated to a boolean value. If the expression is true, visit the attached Child TreeNode. If the expression is empty, evaluate to true by default. We'll dive more into ["C#|" and Roslyn](#Roslyn-and-C#|) further down. For now, you can read the first ShouldSelect statement as follows: If the ResourceType equals Container, then visit the Container TreeNode.
 * Child - The string TreeNodeKey that will be visited if the attached ShouldSelect expression evaluates to true.
 
 ### TreeNodeType.Action and TreeNode.Actions
@@ -217,15 +221,16 @@ ChildSelectors define the connections to child TreeNodes, as well as the conditi
         },
 ```
 
-##### Action TreeNodeType
+##### TreeNodeType.Action
 Our next TreeNode is an Action node. Action type nodes have the following behavior:
 * Executes Actions. Must contain at least one Action.
 * If multiple Actions are defined, executes them all in parallel.
 * Cannot execute a SubroutineAction.
 * Optionally, ChildSelector can be defined. Child selection happens after executing Actions, as long as there are no unhandled exceptions/timeouts.
 * Optionally, TreeNode-level Timeout can be defined. This is the timeout in milliseconds for executing all TreeActions. If the timeout is hit, a TimeoutException will be thrown and the tree walker session will be cancelled.
+* Shows up as a rectangle in ForgeEditor.
 
-##### TreeNode Actions
+##### TreeNode.Actions
 Actions is a dictionary that maps unique TreeActionKey strings to TreeActions. In the example we see several TreeActionKeys, such as: CollectDiagnosticsAction_Container, TardigradeAction_Tardigrade, etc..
 
 TreeActionKeys must be unique across each ForgeTree. This is required because Forge uses the TreeActionKey when persisting some state. The application owner could also decide to enforce globally unique TreeActionKeys. Global uniqueness allows TreeActionKeys by themselves to be a strong key, instead of having to couple it with TreeNode or TreeName.
@@ -312,6 +317,7 @@ Our next TreeNode is a Leaf node. Leaf type nodes have the following behavior:
 * Only TreeNodeType that does not allow ChildSelectors.
 * Optionally can execute the native LeafNodeSummaryAction. No other ForgeActions can be executed on Leaf nodes, and only one LeafNodeSummaryAction can be executed.
 * Does not consume the TreeNode Timeout.
+* Shows up as a circle in ForgeEditor.
 
 Since they cannot have children, Leaf nodes are used as a clear indicator for the end of tree paths.
 
