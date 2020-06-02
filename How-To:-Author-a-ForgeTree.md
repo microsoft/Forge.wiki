@@ -507,6 +507,33 @@ This is very similar to TreeNode.Properties except they are passed to different 
 In this example, we see Properties is set to a string. Properties can be a dynamic object, dictionary, array, string, number, bool, etc..
 
 ## Creating a Subroutine Tree
+In this section we'll talk about authoring Subroutine Trees and how to execute them with the Native SubroutineAction.
+
+### Benefits of Subroutines
+
+##### Multi-file support
+
+##### Compartmentalizing scenarios
+
+### Moving a path to a Subroutine Tree
+
+##### Subroutine TreeName
+
+##### Subroutine RootTreeNodeKey
+
+##### Returning a custom ActionResponse from your Subroutine
+
+### Using the Native SubroutineAction
+
+##### TreeNodeType.Subroutine
+
+##### Native SubroutineAction
+
+##### SubroutineInput.TreeName
+
+##### SubroutineInput.TreeInput
+
+##### SubroutineInput.TreeFilePath
 
 ## Roslyn and C#|
 
