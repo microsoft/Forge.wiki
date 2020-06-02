@@ -32,8 +32,13 @@ _This page provides a detailed guide how to author a ForgeTree and utilize the v
 ## Using the ForgeEditor
 
 ## Creating your first ForgeTree
+In this section we'll introduce ForgeTree properties one-by-one while going through a sample ForgeTree schema.
+By the end of this section, you should be able to comprehend and author basic ForgeTree schemas.
+
+Be sure to read the other sections to learn more about Subroutines, Roslyn, and other tips, tricks, and best practices.
 
 ### Comprehensive ForgeTree Example
+![](https://github.com/microsoft/Forge/blob/master/images/ForgeEditorImage2.PNG)
 ```yaml
 {
     "RootTreeNodeKey": "Root",
