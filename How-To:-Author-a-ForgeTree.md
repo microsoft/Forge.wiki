@@ -420,22 +420,81 @@ Note that there are several non-retriable exceptions that will cause Forge tree 
 Before adding a RetryPolicy to a ForgeAction, be sure to check with the ForgeAction author how they would like RetryPolicy to be utilized. Find more details in the above link regarding Forge behavior.
 
 #### RetryPolicy Properties
-**Type** - There are several types of retry policy available:
+_Type_ - There are several types of retry policy available:
 * None - Do not retry. This is the default value.
 * FixedInterval - Retry at a fixed interval every MinBackoffMs.
 * ExponentialBackoff - Retry with an exponential backoff. Start with MinBackoffMs, then wait Math.Min(MinBackoffMs * 2^(retryCount), MaxBackoffMs).
 * FixedCount - Retry a fixed number of times based on RetryPolicy.MaxRetryCount. Wait RetryPolicy.MinBackoffMs between retries. (Note that Timeout values can be used with this retry type as well.)
 
-**MinBackoffMs** - Minimum backoff time in milliseconds. When retrying an action, wait at least this long before your next attempt. Set to 0 by default.
+-MinBackoffMs_ - Minimum backoff time in milliseconds. When retrying an action, wait at least this long before your next attempt. Set to 0 by default.
 
-**MaxBackoffMs** - Maximum backoff time in milliseconds. When retrying an action, wait at most this long before your next attempt. Set to 0 by default.
+_MaxBackoffMs_ - Maximum backoff time in milliseconds. When retrying an action, wait at most this long before your next attempt. Set to 0 by default.
 
-**MaxRetryCount** - Maximum number of attempts to execute an action before failing. This property is only used when Type is RetryPolicyType.FixedCount. Default value is 1 (action runs only once and doesn't retry).
+_MaxRetryCount_ - Maximum number of attempts to execute an action before failing. This property is only used when Type is RetryPolicyType.FixedCount. Default value is 1 (action runs only once and doesn't retry).
 
 #### TreeAction.ContinuationOnRetryExhaustion
 This boolean flag represents how to handle the exit of an action due to retry exhaustion. If false (default), then the tree walking session will halt/fail once retries are exhausted or no retries are specified. If true and retries are exhausted, the tree walking session will commit an ActionResponse with Status as "RetryExhaustedOnAction" before continuing on as if it were successful.
 
 Use this flag when you expect a ForgeAction could fail, and you would like to continue walking the tree.
+
+### TreeAction - Timeout and ContinuationOnTimeout
+```yaml
+        "Evacuate": {
+            "Type": "Action",
+            "Timeout": "C#|UserContext.GetTimeoutForEvacuatingAndNotifyingCustomer()",
+            "Actions": {
+                "EvacuateAction_Evacuate": {
+                    "Action": "EvacuateAction",
+                    "Timeout": 60000,
+                    "RetryPolicy": {
+                        "Type": "ExponentialBackoff",
+                        "MinBackoffMs": 1000,
+                        "MaxBackoffMs": 30000
+                    },
+                    "ContinuationOnTimeout": true
+                },
+                "NotifyCustomerAction_Evacuate": {
+                    "Action": "NotifyCustomerAction",
+                    "Properties": "Notify customer in parallel with the impact."
+                }
+            }
+        }
+```
+
+#### TreeNode.Timeout
+Timeout in milliseconds for executing the TreeActions. Default to -1 (infinite) if not specified. A TimeoutException is thrown when this timeout is hit, causing the tree walking session to halt/fail.
+
+This can be useful when you have several TreeActions set, but would like to enforce an uber timeout value for the entire TreeNode. Note that the "ContinuationOn*" flags do not affect the TreeNode.Timeout. Do not use TreeNode.Timeout if you wish to continue walking the tree when TreeActions get timed out.
+
+In this example, we also see the Timeout value is set by a Roslyn expression. This shows it is possible to dynamically decide the timeout value at runtime.
+
+#### TreeAction.Timeout
+Timeout in milliseconds for executing the TreeAction. Default to -1 (infinite) if not specified.
+
+This is Forge's built-in timeout functionality, and can be added to any ForgeAction. When the timeout is hit before the ForgeAction returns, an ActionTimeoutException will be thrown and the tree walker session will halt/fail. That is, unless the ContinuationOnTimeout flag is set.
+
+Timeout and RetryPolicy can both be set on a TreeAction, or either can be set by itself. It is helpful to think of them as two separate concepts. In this example, we see the Action is given a 60 second timeout with retries that will continue successfully if the timeout is hit.
+
+#### TreeAction.ContinuationOnTimeout 
+This boolean flag represents how to handle the exit of the action due to timeout. If false (default), then the tree walking session will halt/fail on the timeout. If true and a timeout is hit, the tree walking session will commit an ActionResponse with status as "TimeoutOnAction" before continuing on as if it were successful.
+
+One interesting behavior to note is when Timeout is set, RetryPolicy is not set, and the Action fails before the timeout. In this case, it is considered a retry exhausted failure and not a Timeout failure. The ContinuationOnRetryExhaustion flag will be checked in this case, not the ContinuationOnTimeout flag.
+
+Use this flag when you want to set a timeout limit on the ForgeAction execution time, and would like to continue walking the tree if the timeout is hit.
+
+### TreeAction Properties
+```yaml
+                "NotifyCustomerAction_Evacuate": {
+                    "Action": "NotifyCustomerAction",
+                    "Properties": "Notify customer in parallel with the impact."
+                }
+```
+
+TreeAction.Properties is a dynamic object that gets evaluated by Forge and passed to the ForgeAction.
+
+This is very similar to TreeNode.Properties except they are passed to different callbacks. There are less use-cases for TreeAction.Properties, since you will typically use TreeAction.Input to pass objects to ForgeActions.
+
+In this example, we see Properties is set to a string. Properties can be a dynamic object, dictionary, array, string, number, bool, etc..
 
 ## Creating your first ForgeTree
 
