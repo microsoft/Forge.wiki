@@ -1,39 +1,27 @@
-[How-To: Author a ForgeTree](#How-To:-Author-a-ForgeTree)
+_This page provides a detailed guide how to author a ForgeTree and utilize the various features of Forge._
+
 >[Suggested Readings](#Suggested-Readings)
 
 >[Using the ForgeEditor](#Using-the-ForgeEditor)
 
 >[Creating your first ForgeTree](#Creating-your-first-ForgeTree)
 
+>[Creating a Subroutine Tree](#Creating-a-Subroutine-Tree)
+
 >[Roslyn and C#|](#Roslyn-and-C#|)
+* [Using Session](#Using-Session)
+* [Using UserContext](#Using-UserContext)
 
->[Adding a TreeNode](#Adding-a-TreeNode)
-
->[How to Execute a ForgeAction with ActionInput](#How-to-Execute-a-ForgeAction-with-ActionInput)
-
->[Native ForgeActions](#Native-ForgeActions)
-
->[Adding a Subroutine Tree](#Adding-a-Subroutine-Tree)
-
->[Using Session](#Using-Session)
-
->[Using UserContext](#Using-UserContext)
-
->[Using RetryPolicy and Timeout](#Using-RetryPolicy-and-Timeout)
-
-# How-To: Author a ForgeTree
-This page provides a detailed guide how to author a ForgeTree and utilize the various features of Forge.
+---
 
 ## Suggested Readings
-[Overview of ForgeTree Properties](https://github.com/microsoft/Forge/wiki/ForgeOverview#Overview-of-ForgeTree-objects)
-
-[How Forge TreeWalker Walks the ForgeTree](https://github.com/microsoft/Forge/wiki/ForgeOverview#How-Forge-TreeWalker-Walks-the-ForgeTree)
+* [Overview of ForgeTree Properties](https://github.com/microsoft/Forge/wiki/ForgeOverview#Overview-of-ForgeTree-objects)
+* [How Forge TreeWalker Walks the ForgeTree](https://github.com/microsoft/Forge/wiki/ForgeOverview#How-Forge-TreeWalker-Walks-the-ForgeTree)
 
 ## Using the ForgeEditor
 
-## ForgeTree and Subroutines
+## Creating your first ForgeTree
 
-## Crafting your ForgeTree
 ### Comprehensive ForgeTree Example
 ```yaml
 {
@@ -166,7 +154,7 @@ This page provides a detailed guide how to author a ForgeTree and utilize the va
 }
 ```
 
-#### ForgeTree Tree
+### ForgeTree.Tree and ForgeTree.RootTreeNodeKey
 ```yaml
 {
     "RootTreeNodeKey": "Root",
@@ -179,7 +167,7 @@ RootTreeNodeKey defines the suggested "Root" TreeNodeKey that should be visited 
 
 The default value of RootTreeNodeKey is "Root."
 
-#### TreeNode - Selection TreeNodeType and ChildSelector
+### TreeNodeType.Selection and TreeNode.ChildSelector
 ```yaml
         "Root": {
             "Type": "Selection",
@@ -202,6 +190,7 @@ Let's look at our first TreeNode, which is a Selection node. There are 4 TreeNod
 * ChildSelector property is defined. Attempts to select a child node to visit next.
 * Does not execute Actions.
 * Does not consume the TreeNode Timeout.
+* Shows up as a diamond in ForgeEditor.
 
 ##### ChildSelector
 ChildSelectors define the connections to child TreeNodes, as well as the conditions required to visit each child. Several TreeNodeTypes can use ChildSelectors, including: Selection, Action, and Subroutine. Let's break down each property:
@@ -209,7 +198,7 @@ ChildSelectors define the connections to child TreeNodes, as well as the conditi
 * ShouldSelect - A string code-snippet that can be parsed and evaluated to a boolean value. If the expression is true, visit the attached Child TreeNode. If the expression is empty, evaluate to true by default. We'll dive more into "C#|" and Roslyn further down. For now, you can read the first ShouldSelect statement as follows: If the ResourceType equals Container, then visit the Container TreeNode.
 * Child - The string TreeNodeKey that will be visited if the attached ShouldSelect expression evaluates to true.
 
-### TreeNode - Action TreeNodeType and Actions
+### TreeNodeType.Action and TreeNode.Actions
 ```yaml
         "Container": {
             "Type": "Action",
@@ -241,7 +230,7 @@ Actions is a dictionary that maps unique TreeActionKey strings to TreeActions. I
 
 TreeActionKeys must be unique across each ForgeTree. This is required because Forge uses the TreeActionKey when persisting some state. The application owner could also decide to enforce globally unique TreeActionKeys. Global uniqueness allows TreeActionKeys by themselves to be a strong key, instead of having to couple it with TreeNode or TreeName.
 
-### TreeAction - ActionName and ActionInput
+### TreeAction.Action and TreeAction.Input
 ```yaml
         "Tardigrade": {
             "Type": "Action",
@@ -311,7 +300,7 @@ Few things to note:
 * Not all properties of TardigradeInput were used in the TreeAction.Input. Since Forge initializes the TardigradeInput object, the default value of PollingIntervalInMilliseconds will be set without having to specify in the TreeAction.Input.
 * AdditionalDetails has no default value and was not specified in the TreeAction.Input, so it will be null. The ForgeAction is expected to handle this gracefully, or the author should require the property to be specified in TreeAction.Input by utilizing the ForgeSchemaValidationRules.
 
-### TreeNode Leaf TreeNodeType
+### TreeNodeType.Leaf
 ```yaml
         "Tardigrade_Failure": {
             "Type": "Leaf"
@@ -326,7 +315,7 @@ Our next TreeNode is a Leaf node. Leaf type nodes have the following behavior:
 
 Since they cannot have children, Leaf nodes are used as a clear indicator for the end of tree paths.
 
-### TreeAction LeafNodeSummaryAction
+### Native LeafNodeSummaryAction
 ```yaml
         "Tardigrade_Success": {
             "Type": "Leaf",
@@ -361,7 +350,7 @@ The Input is of type ActionResponse, which defines a string Status, int StatusCo
 
 LeafNodeSummaryActions are particularly useful in Subroutines, since SubroutineActions return the GetLastActionResponse as its ActionResponse. So ending paths in a Subroutine Tree with a LeafNodeSummaryAction allows you to predictably set the ActionResponse of the calling SubroutineAction.
 
-### TreeNode Properties
+### TreeNode.Properties
 ```yaml
         "Node": {
             "Type": "Selection",
@@ -389,7 +378,7 @@ In this example, the application isn't actually consuming the object. Properties
 More details here:
 * [RateLimiting example](https://github.com/microsoft/Forge/wiki/How-To:-Extend-Forge-in-my-Application#RateLimiting)
 
-### TreeAction - RetryPolicy and ContinuationOnRetryExhaustion
+### TreeAction.RetryPolicy and TreeAction.ContinuationOnRetryExhaustion
 ```yaml
         "Reboot": {
             "Type": "Action",
@@ -409,7 +398,7 @@ More details here:
 More details here:
 * [Forge behavior and how it changes based on RunAction response and ForgeSchema configuration](https://github.com/microsoft/Forge/wiki/How-To:-Author-a-ForgeAction#Forge-Behavior-and-how-it-changes-based-on-RunAction-response-and-ForgeSchema-configuration)
 
-#### TreeAction.RetryPolicy
+##### TreeAction.RetryPolicy
 Our next TreeNode is an Action type node that defines a RetryPolicy. This is Forge's built-in retry functionality, and can be added to any ForgeAction. Whenever an exception is thrown while executing a ForgeAction, Forge tree walker will attempt to retry executing the Action according to the RetryPolicy and TreeAction.Timeout.
 
 Note that there are several non-retriable exceptions that will cause Forge tree walker to immediately halt/fail, including:
@@ -419,7 +408,7 @@ Note that there are several non-retriable exceptions that will cause Forge tree 
 
 Before adding a RetryPolicy to a ForgeAction, be sure to check with the ForgeAction author how they would like RetryPolicy to be utilized. Find more details in the above link regarding Forge behavior.
 
-#### RetryPolicy Properties
+##### RetryPolicy Properties
 _Type_ - There are several types of retry policy available:
 * None - Do not retry. This is the default value.
 * FixedInterval - Retry at a fixed interval every MinBackoffMs.
@@ -432,12 +421,12 @@ _MaxBackoffMs_ - Maximum backoff time in milliseconds. When retrying an action, 
 
 _MaxRetryCount_ - Maximum number of attempts to execute an action before failing. This property is only used when Type is RetryPolicyType.FixedCount. Default value is 1 (action runs only once and doesn't retry).
 
-#### TreeAction.ContinuationOnRetryExhaustion
+##### TreeAction.ContinuationOnRetryExhaustion
 This boolean flag represents how to handle the exit of an action due to retry exhaustion. If false (default), then the tree walking session will halt/fail once retries are exhausted or no retries are specified. If true and retries are exhausted, the tree walking session will commit an ActionResponse with Status as "RetryExhaustedOnAction" before continuing on as if it were successful.
 
 Use this flag when you expect a ForgeAction could fail, and you would like to continue walking the tree.
 
-### TreeAction - Timeout and ContinuationOnTimeout
+### TreeNode.Timeout, TreeAction.Timeout and TreeAction.ContinuationOnTimeout
 ```yaml
         "Evacuate": {
             "Type": "Action",
@@ -461,28 +450,28 @@ Use this flag when you expect a ForgeAction could fail, and you would like to co
         }
 ```
 
-#### TreeNode.Timeout
+##### TreeNode.Timeout
 Timeout in milliseconds for executing the TreeActions. Default to -1 (infinite) if not specified. A TimeoutException is thrown when this timeout is hit, causing the tree walking session to halt/fail.
 
 This can be useful when you have several TreeActions set, but would like to enforce an uber timeout value for the entire TreeNode. Note that the "ContinuationOn*" flags do not affect the TreeNode.Timeout. Do not use TreeNode.Timeout if you wish to continue walking the tree when TreeActions get timed out.
 
 In this example, we also see the Timeout value is set by a Roslyn expression. This shows it is possible to dynamically decide the timeout value at runtime.
 
-#### TreeAction.Timeout
+##### TreeAction.Timeout
 Timeout in milliseconds for executing the TreeAction. Default to -1 (infinite) if not specified.
 
 This is Forge's built-in timeout functionality, and can be added to any ForgeAction. When the timeout is hit before the ForgeAction returns, an ActionTimeoutException will be thrown and the tree walker session will halt/fail. That is, unless the ContinuationOnTimeout flag is set.
 
 Timeout and RetryPolicy can both be set on a TreeAction, or either can be set by itself. It is helpful to think of them as two separate concepts. In this example, we see the Action is given a 60 second timeout with retries that will continue successfully if the timeout is hit.
 
-#### TreeAction.ContinuationOnTimeout 
+##### TreeAction.ContinuationOnTimeout 
 This boolean flag represents how to handle the exit of the action due to timeout. If false (default), then the tree walking session will halt/fail on the timeout. If true and a timeout is hit, the tree walking session will commit an ActionResponse with status as "TimeoutOnAction" before continuing on as if it were successful.
 
 One interesting behavior to note is when Timeout is set, RetryPolicy is not set, and the Action fails before the timeout. In this case, it is considered a retry exhausted failure and not a Timeout failure. The ContinuationOnRetryExhaustion flag will be checked in this case, not the ContinuationOnTimeout flag.
 
 Use this flag when you want to set a timeout limit on the ForgeAction execution time, and would like to continue walking the tree if the timeout is hit.
 
-### TreeAction Properties
+### TreeAction.Properties
 ```yaml
                 "NotifyCustomerAction_Evacuate": {
                     "Action": "NotifyCustomerAction",
@@ -496,20 +485,10 @@ This is very similar to TreeNode.Properties except they are passed to different 
 
 In this example, we see Properties is set to a string. Properties can be a dynamic object, dictionary, array, string, number, bool, etc..
 
-## Creating your first ForgeTree
+## Creating a Subroutine Tree
 
 ## Roslyn and C#|
 
-## Adding a TreeNode
+### Using Session
 
-## How to Execute a ForgeAction with ActionInput
-
-## Native ForgeActions
-
-## Adding a Subroutine Tree
-
-## Using Session
-
-## Using UserContext
-
-## Using RetryPolicy and Timeout
+### Using UserContext
