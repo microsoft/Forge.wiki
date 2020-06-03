@@ -603,12 +603,40 @@ If instead the "Evacuate" TreeNode was visited last, then either the EvacuateAct
 To clear up any confusion, it is recommended to end Subroutine sessions with Leaf nodes executing the [LeafNodeSummaryAction](#native-leafnodesummaryaction). This enables you to hand-craft the ActionResponse returned by your Subroutine.
 
 ### Using the Native SubroutineAction
+```yaml
+            "Node": {
+                "Type": "Subroutine",
+                "Actions": {
+                    "SubroutineAction_Node": {
+                        "Action": "SubroutineAction",
+                        "Input": {
+                            "TreeName": "NodeTree"
+                        }
+                    }
+                }
+            },
+```
+
+Let's talk about how to call a Subroutine Tree using the SubroutineAction. In this example, we're updating the "Node" TreeNode from the [Creating your first ForgeTree](#creating-your-first-forgetree) tree, and converting it into a Subroutine type TreeNode. The SubroutineAction calls the ["NodeTree"](#moving-a-path-to-a-subroutine-tree) Subroutine Tree we created above.
 
 ##### TreeNodeType.Subroutine
+```yaml
+            "Node": {
+                "Type": "Subroutine",
+```
+
+Subroutine type nodes have the following behavior:
+* Executes SubroutineActions, as well as ForgeActions. Must contain at least one SubroutineAction.
+* If multiple Actions are defined, executes them all in parallel.
+* Optionally, ChildSelector can be defined. Child selection happens after executing Actions, as long as there are no unhandled exceptions/timeouts.
+* Optionally, TreeNode-level Timeout can be defined. This is the timeout in milliseconds for executing all TreeActions. If the timeout is hit, a TimeoutException will be thrown and the tree walker session will be cancelled.
+* Shows up as a rectangle in ForgeEditor.
 
 ##### Native SubroutineAction
 
+
 ##### SubroutineInput.TreeName
+
 
 ##### SubroutineInput.TreeInput
 
