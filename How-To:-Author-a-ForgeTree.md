@@ -537,7 +537,7 @@ The _SubroutineAction_ is a native ForgeAction that walks a tree walking session
                 "ChildSelector": [
                     {
                         "Label": "Reboot",
-                        "ShouldSelect": "C#|UserContext.ShouldReboot()",
+                        "ShouldSelect": "C#|TreeInput.ShouldReboot",
                         "Child": "Reboot"
                     },
                     {
@@ -570,7 +570,7 @@ The _SubroutineAction_ is a native ForgeAction that walks a tree walking session
 }
 ```
 
-Let's take the "Node" TreeNode path from the earlier [creating your first ForgeTree](https://github.com/microsoft/Forge/wiki/How-To:-Author-a-ForgeTree#Creating-your-first-ForgeTree) example, and move it to its own Subroutine.
+Let's take the "Node" TreeNode path from the earlier [creating your first ForgeTree](#Creating-your-first-ForgeTree) example, and move it to its own Subroutine.
 
 The TreeNodes have been simplified in this example for brevity, but you can see the ForgeTree/TreeNodes are the same as the previous example.
 
@@ -582,7 +582,7 @@ The TreeNodes have been simplified in this example for brevity, but you can see 
         "Tree": {
 ```
 
-In this example we see an extra Dictionary added on top of the ForgeTree. The TreeName key is "NodeTree," and it maps to a ForgeTree. Compare this to the [creating your first ForgeTree](https://github.com/microsoft/Forge/wiki/How-To:-Author-a-ForgeTree#Creating-your-first-ForgeTree) example from earlier that does not have this additional layer. What's going on here?
+In this example we see an extra Dictionary added on top of the ForgeTree. The TreeName key is "NodeTree," and it maps to a ForgeTree. Compare this to the [creating your first ForgeTree](#Creating-your-first-ForgeTree) example from earlier that does not have this additional layer. What's going on here?
 
 This is the recommended way to store multiple ForgeTrees, as a dictionary of TreeName to ForgeTree. The application owner will need to take care of properly handling this data structure and passing the correct ForgeTree to each tree walking session.
 
@@ -592,6 +592,26 @@ The TreeName key you set in your Subroutine is the same TreeName value used in t
 The RootTreeNodeKey is the TreeNode key that should be visited first when walking the tree. The default value is "Root" if not given.
 
 Since the ForgeTree.Tree is a Dictionary, it's difficult for an application to know which TreeNode to start on. Hence the necessity of defining it explicitly with this property. The SubroutineAction also relies on this property to know which TreeNode to start on.
+
+##### Subroutine TreeInput
+```yaml
+                "ChildSelector": [
+                    {
+                        "Label": "Reboot",
+                        "ShouldSelect": "C#|TreeInput.ShouldReboot",
+                        "Child": "Reboot"
+                    },
+```
+
+TreeInput is a dynamic object that gets passed to the Subroutine session from the SubroutineAction. This "TreeInput" object is able to be referenced when evaluating Roslyn expressions in the Subroutine Tree. Think of it similarly to ActionInput for ForgeActions.
+
+Each Subroutine Tree can use TreeInput in their own way, such as a string, dictionary, or object. It is up to you as the Subroutine author to decide the data structure of the TreeInput, or to not use it at all. However you reference the TreeInput in your Subroutine Tree will dictate the SubroutineInput.TreeInput object that must be passed in the SubroutineAction.
+
+In this example, we are treating TreeInput as an object that contains a boolean ShouldReboot property. So whenever a SubroutineAction calls your "NodeTree" Subroutine, they must include a TreeInput object with a boolean ShouldReboot property.
+
+More details here:
+* [TreeWalkerParameters.TreeInput](https://github.com/microsoft/Forge/wiki/How-To:-Use-Forge-in-my-Application#object-treeinput)
+* [SubroutineInput.TreeInput](#subroutineinputtreeinput)
 
 ##### Returning a custom ActionResponse from your Subroutine
 The ActionReponse of the SubroutineAction is the Subroutine session's last persisted ActionResponse. i.e. The ActionResponse of the ForgeAction that was executed last. If no ForgeActions were executed in the Subroutine, then the TreeWalkerSession.Status will be used as a fallback.
@@ -610,7 +630,10 @@ To clear up any confusion, it is recommended to end Subroutine sessions with Lea
                     "SubroutineAction_Node": {
                         "Action": "SubroutineAction",
                         "Input": {
-                            "TreeName": "NodeTree"
+                            "TreeName": "NodeTree",
+                            "TreeInput": {
+                                "ShouldReboot": "C#|UserContext.ShouldReboot()"
+                            }
                         }
                     }
                 }
@@ -633,17 +656,53 @@ Subroutine type nodes have the following behavior:
 * Shows up as a rectangle in ForgeEditor.
 
 ##### Native SubroutineAction
+```yaml
+                        "Action": "SubroutineAction",
+```
 
+Execute this native ForgeAction by setting the Action name to "SubroutineAction."
 
 ##### SubroutineInput.TreeName
+```yaml
+                        "Input": {
+                            "TreeName": "NodeTree",
+```
 
+The value of SubroutineInput.TreeName should be equal to the Subroutine TreeName you want to walk. This can be any TreeName known by the application, including the RootTree or your current Subroutine's TreeName. Sync with the application owner to get the complete list of TreeNames available.
+
+In this example, "NodeTree" is used in the TreeName, which maps to the NodeTree Subroutine Tree we created in earlier examples.
+
+More details here:
+* [Subroutine TreeName](#subroutine-treename)
 
 ##### SubroutineInput.TreeInput
+```yaml
+                            "TreeInput": {
+                                "ShouldReboot": "C#|UserContext.ShouldReboot()"
+                            }
+```
+
+SubroutineInput.TreeInput is a dynamic object that gets passed to the Subroutine session. This "TreeInput" object is able to be referenced when evaluating Roslyn expressions in the Subroutine Tree. Think of it similarly to ActionInput for ForgeActions.
+
+Each Subroutine Tree can use TreeInput in their own way, such as a string, dictionary, object, or null. Be sure to investigate the Subroutine Tree or sync up with the Subroutine author to make sure the TreeInput object you pass in is of the expected type.
+
+In this example, we are calling the "NodeTree" Subroutine Tree. Because we authored that Subroutine, we know that the TreeInput object is expected to have a boolean ShouldReboot property.
+
+More details here:
+* [TreeWalkerParameters.TreeInput](https://github.com/microsoft/Forge/wiki/How-To:-Use-Forge-in-my-Application#object-treeinput)
+* [Subroutine TreeInput](#subroutine-treeinput)
 
 ##### SubroutineInput.TreeFilePath
+This optional property is used in applications that don't have the ForgeTree files cached. A sample use-case could be an application that gets sent ForgeTree schema files to walk and doesn't maintain them itself.
+
+If this feature is used, it is up to the application owner to handle reading this property and fetching the ForgeTree schema file from the given location.
+
+If you are unsure if this property is required, sync with the application owner to confirm.
 
 ## Roslyn and C#|
 
 ### Using Session
 
 ### Using UserContext
+
+## Tips, Tricks, and Best Practices
