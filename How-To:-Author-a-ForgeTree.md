@@ -509,6 +509,12 @@ In this example, we see Properties is set to a string. Properties can be a dynam
 ## Creating a Subroutine Tree
 In this section we'll talk about authoring Subroutine Trees and how to execute them with the native "SubroutineAction" ForgeAction.
 
+More details here:
+* [TreeWalkerParameters.InitializeSubroutineTree](https://github.com/microsoft/Forge/wiki/How-To:-Use-Forge-in-my-Application#initializesubroutinetree)
+* [TreeWalkerParameters.TreeName](https://github.com/microsoft/Forge/wiki/How-To:-Use-Forge-in-my-Application#string-treename)
+* [TreeWalkerParameters.TreeInput](https://github.com/microsoft/Forge/wiki/How-To:-Use-Forge-in-my-Application#object-treeinput)
+* [ForgeOverview - Subroutines](https://github.com/microsoft/Forge/wiki/ForgeOverview#subroutines)
+
 ### What is a Subroutine
 A _Subroutine Tree_ is just a ForgeTree that gets walked by Forge instead of the application. The ForgeTree that is walked from the application is called the "RootTree," and uses that as its TreeName by default. Additional ForgeTrees are referred to as Subroutine Trees, and are called via a SubroutineAction.
 
@@ -521,10 +527,71 @@ The _SubroutineAction_ is a native ForgeAction that walks a tree walking session
 * _Parallelization_ - SubroutineActions can run in parallel with other ForgeActions, including other SubroutineActions.
 
 ### Moving a path to a Subroutine Tree
+```yaml
+{
+    "NodeTree": {
+        "RootTreeNodeKey": "NodeTreeRoot",
+        "Tree": {
+            "NodeTreeRoot": {
+                "Type": "Selection",
+                "ChildSelector": [
+                    {
+                        "Label": "Reboot",
+                        "ShouldSelect": "C#|UserContext.ShouldReboot()",
+                        "Child": "Reboot"
+                    },
+                    {
+                        "Label": "Evacuate",
+                        "Child": "Evacuate"
+                    }
+                ]
+            },
+            "Reboot": {
+                "Type": "Action",
+                "Actions": {
+                    "RebootAction_Reboot": {
+                        "Action": "RebootAction"
+                    }
+                }
+            },
+            "Evacuate": {
+                "Type": "Action",
+                "Actions": {
+                    "EvacuateAction_Evacuate": {
+                        "Action": "EvacuateAction"
+                    },
+                    "NotifyCustomerAction_Evacuate": {
+                        "Action": "NotifyCustomerAction"
+                    }
+                }
+            }
+        }
+    }
+}
+```
+
+Let's take the "Node" TreeNode path from the earlier [creating your first ForgeTree](https://github.com/microsoft/Forge/wiki/How-To:-Author-a-ForgeTree#Creating-your-first-ForgeTree) example, and move it to its own Subroutine.
+
+The TreeNodes have been simplified in this example for brevity, but you can see the ForgeTree/TreeNodes are the same as the previous example.
 
 ##### Subroutine TreeName
+```yaml
+{
+    "NodeTree": {
+        "RootTreeNodeKey": "NodeTreeRoot",
+        "Tree": {
+```
 
-##### Subroutine RootTreeNodeKey
+In this example we see an extra Dictionary added on top of the ForgeTree. The TreeName key is "NodeTree," and it maps to a ForgeTree. Compare this to the [creating your first ForgeTree](https://github.com/microsoft/Forge/wiki/How-To:-Author-a-ForgeTree#Creating-your-first-ForgeTree) example from earlier that does not have this additional layer. What's going on here?
+
+This is the recommended way to store multiple ForgeTrees, as a dictionary of TreeName to ForgeTree. The application owner will need to take care of properly handling this data structure and passing the correct ForgeTree to each tree walking session.
+
+The TreeName key you set in your Subroutine is the same TreeName value used in the SubroutineAction. Be sure to use a meaningful name to describe your Subroutine.
+
+##### Subroutine ForgeTree.RootTreeNodeKey
+The RootTreeNodeKey is the TreeNode key that should be visited first when walking the tree. The default value is "Root" if not given.
+
+Since the ForgeTree.Tree is a Dictionary, it's difficult for an application to know which TreeNode to start on. Hence the necessity of defining it explicitly with this property. The SubroutineAction also relies on this property to know which TreeNode to start on.
 
 ##### Returning a custom ActionResponse from your Subroutine
 
