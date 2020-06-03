@@ -594,6 +594,13 @@ The RootTreeNodeKey is the TreeNode key that should be visited first when walkin
 Since the ForgeTree.Tree is a Dictionary, it's difficult for an application to know which TreeNode to start on. Hence the necessity of defining it explicitly with this property. The SubroutineAction also relies on this property to know which TreeNode to start on.
 
 ##### Returning a custom ActionResponse from your Subroutine
+The ActionReponse of the SubroutineAction is the Subroutine session's last persisted ActionResponse. i.e. The ActionResponse of the ForgeAction that was executed last. If no ForgeActions were executed in the Subroutine, then the TreeWalkerSession.Status will be used as a fallback.
+
+In this example, if the "Reboot" TreeNode was visited last, then the RebootAction_Reboot's ActionResponse would be the ActionResponse of the SubroutineAction.
+
+If instead the "Evacuate" TreeNode was visited last, then either the EvacuateAction_Evacuate or NotifyCustomerAction_Evacuate ActionResponse would be used. There is some uncertainty here because the Actions run in parallel, so either of them could finish last.
+
+To clear up any confusion, it is recommended to end Subroutine sessions with Leaf nodes executing the [LeafNodeSummaryAction](#native-leafnodesummaryaction). This enables you to hand-craft the ActionResponse returned by your Subroutine.
 
 ### Using the Native SubroutineAction
 
