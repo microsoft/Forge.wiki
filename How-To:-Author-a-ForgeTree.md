@@ -17,6 +17,10 @@ _This page provides a detailed guide how to author a ForgeTree and utilize the v
 * [TreeAction.Properties](#treeactionproperties)
 
 >[Creating a Subroutine Tree](#Creating-a-Subroutine-Tree)
+* [What is a Subroutine](#what-is-a-subroutine)
+* [Benefits of Subroutines](#benefits-of-subroutines)
+* [Moving a path to a Subroutine Tree](#moving-a-path-to-a-subroutine-tree)
+* [Using the Native SubroutineAction](#using-the-native-subroutineaction)
 
 >[Roslyn and C#|](#Roslyn-and-C#|)
 * [Using Session](#Using-Session)
