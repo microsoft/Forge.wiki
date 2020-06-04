@@ -816,6 +816,89 @@ In the [example](#sessiongetlastactionresponseasync), we are using GetOutputAsyn
 
 ### Using UserContext in your Roslyn expressions
 
+More details here:
+* [ForgeOverview - UserContext](https://github.com/microsoft/Forge/wiki/ForgeOverview#usercontext)
+* [TreeWalkerParameters.UserContext](https://github.com/microsoft/Forge/wiki/How-To:-Use-Forge-in-my-Application#object-UserContext)
+
+##### What is UserContext
+The UserContext is an object defined in the application that can be referenced when evaluating ForgeTree schema expressions and executing ForgeActions. This simple object plays a key role in making Forge highly extensible by connecting all the major contribution authors: application, ForgeTree, ForgeAction.
+
+It is up to the application owner to decide what goes into the UserContext, so check with them to get more details. They could add references to their application's data models, internal microservices/classes, external service clients, session-specific information, etc..
+
+##### Using UserContext examples
+* Grab property values from the UserContext. In this example, the UserContext has a ResourceType property that tells us more about this session-specific data. We are using the Root TreeNode here to switch paths for each supported ResourceType.
+```yaml
+        "Root": {
+            "Type": "Selection",
+            "ChildSelector": [
+                {
+                    "Label": "Container",
+                    "ShouldSelect": "C#|UserContext.ResourceType == \"Container\"",
+                    "Child": "Container"
+                },
+                {
+                    "Label": "Node",
+                    "ShouldSelect": "C#|UserContext.ResourceType == \"Node\"",
+                    "Child": "Node"
+                }
+            ]
+        },
+```
+
+* Call helper methods in the UserContext. In this example, GenerateRandomNumber is called to do AB testing by going down PathA 25% of the time.
+```yaml
+            "ChildSelector": [
+                {
+                    "Label": "PathA",
+                    "ShouldSelect": "C#|UserContext.GenerateRandomNumber(100) < 25",
+                    "Child": "PathA"
+                },
+                {
+                    "Label": "PathB",
+                    "Child": "PathB"
+                }
+            ]
+```
+
+* Call into the application's data model to get realtime data about the resources. In this example, ContainerData is a hook into the source-of-truth Container resource information for this session-specific request. As Forge is walking the tree and gets to this ChildSelector, it can access this information at runtime to get the latest State of the Container. If the State is Healthy, tree walker visits PathA, otherwise PathB.
+```yaml
+            "ChildSelector": [
+                {
+                    "Label": "PathA",
+                    "ShouldSelect": "C#|UserContext.ContainerData.State == \"Healthy\"",
+                    "Child": "PathA"
+                },
+                {
+                    "Label": "PathB",
+                    "Child": "PathB"
+                }
+            ]
+```
+
+##### Extending UserContext
+As a ForgeTree author, you have access to this UserContext object in your Roslyn expressions. It is also typical to add helper methods to simplify long or complex patterns in ForgeTree schema. However, keep in mind that you want to keep the versatility on the ForgeTree. If you write logic in UserContext that could change often, it will require an app deployment each time versus a config/data deployment if you only need to update the ForgeTree.
+
+General guidelines for when to create helper methods:
+* To simplify a complicated statement containing conditions that you don't expect to change. For example, if you want to check if a resource is healthy, and that requires you to check multiple values against multiple properties.
+```yaml
+// Before
+"ShouldSelect": "UserContext.NodeData.AvailabilityState == \"Available\" and !(new System.Collections.Generic.List<string>{\"Recovering\", \"Booting\", \"OutForRepair\"}).Contains(UserContext.NodeData.State)"
+```
+```yaml
+// After
+"ShouldSelect": "C#|await UserContext.IsNodeHealthy()"
+```
+
+* To improve code readability or reduce references. For example, creating a GenerateRandomNumber method that uses the RequestIdentifier as a seed (to get consistent results). Notice that using the method is more human readable and reduces the inputs.
+```yaml
+// Before
+"ShouldSelect": "C#|new Random(UserContext.RequestIdentifier).Next(100)",
+```
+```yaml
+// After
+"ShouldSelect": "C#|GenerateRandomNumber(100)",
+```
+
 ### Using TreeInput in your Roslyn expressions
 
 ### Using Dependencies in your Roslyn expressions
