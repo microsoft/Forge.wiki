@@ -900,6 +900,84 @@ General guidelines for when to create helper methods:
 ```
 
 ### Using TreeInput in your Roslyn expressions
+TreeInput is another dynamic object you have access to in Roslyn expressions. It holds the TreeInput given to the tree walking session, typically by the SubroutineAction via SubroutineInput.TreeInput.
+
+More details here:
+* [Subroutine TreeInput](#subroutine-treeinput)
+
+##### TreeInput example from UnitTests
+```yaml
+{
+    "RootTree": {
+        "Tree": {
+            "Root": {
+                "Type": "Action",
+                "Actions": {
+                    "Tardigrade_TardigradeAction": {
+                        "Action": "TardigradeAction"
+                    }
+                },
+                "ChildSelector": [
+                    {
+                        "Label": "Tardigrade_Success",
+                        "ShouldSelect": "C#|Session.GetLastActionResponse().Status == \"Success\"",
+                        "Child": "Tardigrade_Success"
+                    }
+                ]
+            },
+            "Tardigrade_Success": {
+                "Type": "Subroutine",
+                "Actions": {
+                    "Root_Subroutine": {
+                        "Action": "SubroutineAction",
+                        "Input": {
+                            "TreeName": "SubroutineTree",
+                            "TreeInput": {
+                                "Key1": "C#|Session.GetLastActionResponse()",
+                                "Key2": "C#<Collections.Generic.IDictionary`2[System.String,System.String]>|UserContext.GetDictionary()",
+                                "Key3": "C#|UserContext.GetCustomObjectDictionary()",
+                                "Key4": [
+                                    "C#|UserContext.CustomObject",
+                                    {
+                                        "Command": "MyCommand"
+                                    }
+                                ],
+                                "Key5": {
+                                    "NestedKey1": "C#|UserContext.CustomObject",
+                                    "NestedKey2": {
+                                        "Command": "MyOtherCommand"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "SubroutineTree": {
+        "Tree": {
+            "Root": {
+                "Type": "Leaf",
+                "Actions": {
+                    "Root_LeafNodeSummaryAction": {
+                        "Action": "LeafNodeSummaryAction",
+                        "Input": {
+                            "Status": "C#|(string)TreeInput.Key1.Status + TreeInput.Key2[\"Key2\"] + TreeInput.Key3[\"Key1\"].Command + TreeInput.Key4[0].Command + TreeInput.Key4[1].Command + TreeInput.Key5[\"NestedKey1\"].Command + TreeInput.Key5[\"NestedKey2\"].Command"
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+```
+
+This exaggerated example shows many of the ways you can create complex objects in Forge, and then access their properties.
+
+More details here:
+* [TreeWalkerUnitTests.cs Test_SubroutineAction_TreeInputObject_ObjectFromRoslyn()](https://github.com/microsoft/Forge/blob/master/Forge.TreeWalker.UnitTests/test/TreeWalkerUnitTests.cs#L969)
+* [ForgeUserContext.cs from UnitTests](https://github.com/microsoft/Forge/blob/master/Forge.TreeWalker.UnitTests/test/ActionsAndCallbacks/ForgeUserContext.cs)
 
 ### Using Dependencies in your Roslyn expressions
 ##### TreeWalkerParameters.Dependencies
