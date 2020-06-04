@@ -704,9 +704,89 @@ If this feature is used, it is up to the application owner to handle reading thi
 If you are unsure if this property is required, sync with the application owner to confirm.
 
 ## Roslyn and C#|
+In this section, we'll talk about Roslyn, how to write expressions using C#|, and the various objects you have access to in your expressions.
 
-### Using Session
+### How Forge utilizes Roslyn
+##### Roslyn integration overview
+The Roslyn integration is a key feature of Forge that makes it highly dynamic and extensible.
 
-### Using UserContext
+Forge will dynamically compile and run C# code snippets starting with "C#|" using Roslyn. The Roslyn code has access to the Forge Session (which holds all the persisted state output from Actions), Forge UserContext (the dynamic app-defined object that can have direct access to your application), and Forge TreeInput (the dynamic object passed in by the application or evaluated from the SubroutineInput).
+
+Most properties of the ForgeTree can be dynamically evaluated at runtime. The most common properties to utilize Roslyn are ShouldSelect and ActionInput.
+
+More details here:
+* [ForgeOverview - Roslyn](https://github.com/microsoft/Forge/wiki/ForgeOverview#roslyn---expressionexecutor)
+* [TreeWalkerParameters.Dependencies](https://github.com/microsoft/Forge/wiki/How-To:-Use-Forge-in-my-Application#dependencies)
+
+##### Implementation details of Roslyn integration
+This section walks through the implementation details of when and how Forge utilizes Roslyn.
+* As Forge TreeWalkerSession walks a tree, it calls callbacks at each TreeNode and TreeAction. Callbacks such as BeforeVisitNode, AfterVisitNode, and ForgeActions. These callbacks take in properties from the ForgeTree, which Forge will [dynamically evaluate](https://github.com/microsoft/Forge/wiki/How-To:-Use-Forge-in-my-Application#evaluatedynamicproperty) to create the necessary objects. ForgeActions, for example, take in the TreeAction.Input property.
+* Any properties that are prefixed with "C#|" are special cased to be evaluated using Roslyn. The property value becomes the result of that expression.
+* The code-snippet that gets evaluated is generated as follows, where the expression is the substring that follows "C#|". This simplifies expressions since they all must return a value. This also prevents users from easily/accidentally setting state, which could be dangerous.
+```cs
+string.Format("return {0};", expression)
+```
+
+### Using Session in your Roslyn expressions
+Session is the [ITreeSession.cs](https://github.com/microsoft/Forge/blob/master/Forge.TreeWalker/src/ITreeSession.cs) interface of the tree walking session. It has access to the persisted ActionResponses with the following method headers:
+* ActionResponse GetOutput(string treeActionKey);
+* Task<ActionResponse> GetOutputAsync(string treeActionKey);
+* ActionResponse GetLastActionResponse();
+* Task<ActionResponse> GetLastActionResponseAsync();
+
+Note that Subroutines are their own tree walking session, so you cannot use Session to access parent session's state. For example, you execute an Action is the RootTree and call a Subroutine. While inside the Subroutine, your Session object cannot access the Action executed in the RootTree.
+
+##### Session.GetLastActionResponse
+GetLastActionResponse gets the last persisted ActionResponse on that tree walking session.
+
+This method is best used when there is no ambiguity about which ForgeAction was executed last. In the below example, we are using GetLastActionResponse in the ChildSelector of an Action type node. This will return the ActionResponse of the CollectDiagnosticsAction. We know this is the last committed ActionResponse because it's on the same TreeNode, and Actions are executed and persisted before hitting the ChildSelectors.
+
+```yaml
+        "Container": {
+            "Type": "Action",
+            "Actions": {
+                "CollectDiagnosticsAction_Container": {
+                    "Action": "CollectDiagnosticsAction"
+                }
+            },
+            "ChildSelector": [
+                {
+                    "Label": "Tardigrade",
+                    "ShouldSelect": "C#|Session.GetLastActionResponse().Status == \"Success\"",
+                    "Child": "Tardigrade"
+                }
+            ]
+        },
+```
+
+##### Session.GetLastActionResponseAsync
+The asynchronous version of GetLastActionResponse. You'll need to use await to get the result when using this method.
+
+In the example below, we use GetLastActionResponseAsync to grab the Status and the Output.
+
+```yaml
+        "Tardigrade_Success": {
+            "Type": "Leaf",
+            "Actions": {
+                "LeafNodeSummaryAction_Tardigrade_Success": {
+                    "Action": "LeafNodeSummaryAction",
+                    "Input": {
+                        "Status": "C#|string.Format(\"{0}_{1}\", \"ContainerFaultScenario\", (await Session.GetLastActionResponseAsync()).Status)",
+                        "StatusCode": 0,
+                        "Output": {
+                            "ActionOutput": "C#|(await Session.GetLastActionResponseAsync()).Output",
+                            "DiagnosticsOutput": "C#|(await Session.GetOutputAsync(\"Container_CollectDiagnosticsAction\")).Output"
+                        }
+                    }
+                }
+            }
+        },
+```
+
+### Using UserContext in your Roslyn expressions
+
+### Using TreeInput in your Roslyn expressions
+
+### Using Dependencies in your Roslyn expressions
 
 ## Tips, Tricks, and Best Practices
