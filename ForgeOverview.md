@@ -1,4 +1,7 @@
-[Forge Overview](#Forge-Overview)
+_This page gives a high-level overview of the various features and concepts that make up Forge._
+
+---
+
 >[Overview of ForgeTree objects](#Overview-of-ForgeTree-objects)
 
 >[How Forge TreeWalker Walks the ForgeTree](#How-Forge-TreeWalker-Walks-the-ForgeTree)
@@ -7,8 +10,7 @@
 
 >[Forge Optional Features](#Forge-Optional-Features)
 
-# Forge Overview
-This page gives an overview of the various high-level features and concepts that make up Forge TreeWalker.
+---
 
 ## Overview of ForgeTree objects
 ### TreeNode
