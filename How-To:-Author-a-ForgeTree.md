@@ -1,4 +1,6 @@
-_This page provides a detailed guide how to author a ForgeTree and utilize the various features of Forge._
+_This page provides a detailed guide how to author a ForgeTree and utilize the various features of Forge. It includes many samples, making it easy to copy/paste and adapt it for your scenarios. If you notice anything missing or incorrect, please use the "Issues" tab to bring it to attention, thank you!_
+
+---
 
 >[Suggested Readings](#Suggested-Readings)
 
@@ -22,9 +24,14 @@ _This page provides a detailed guide how to author a ForgeTree and utilize the v
 * [Moving a path to a Subroutine Tree](#moving-a-path-to-a-subroutine-tree)
 * [Using the Native SubroutineAction](#using-the-native-subroutineaction)
 
->[Roslyn and C#|](#Roslyn-and-C#|)
-* [Using Session](#Using-Session)
-* [Using UserContext](#Using-UserContext)
+>[Roslyn and C#|](#roslyn-and-c)
+* [How Forge utilizes Roslyn](#how-forge-utilizes-roslyn)
+* [Using Session in your Roslyn expressions](#using-session-in-your-roslyn-expressions)
+* [Using UserContext in your Roslyn expressions](#using-usercontext-in-your-roslyn-expressions)
+* [Using TreeInput in your Roslyn expressions](#using-treeinput-in-your-roslyn-expressions)
+* [Using Dependencies in your Roslyn expressions](#using-dependencies-in-your-roslyn-expressions)
+
+>[Tips, Tricks, and Best Practices](#tips-tricks-and-best-practices)
 
 ---
 
@@ -34,6 +41,7 @@ _This page provides a detailed guide how to author a ForgeTree and utilize the v
 * [ForgeTree.cs data contract](https://github.com/microsoft/Forge/blob/master/Forge.TreeWalker/contracts/ForgeTree.cs)
 
 ## Using the ForgeEditor
+More details coming soon.
 
 ## Creating your first ForgeTree
 In this section we'll introduce ForgeTree properties one-by-one while going through a sample ForgeTree schema.
@@ -531,6 +539,7 @@ The _SubroutineAction_ is a native ForgeAction that walks a tree walking session
 * _Parallelization_ - SubroutineActions can run in parallel with other ForgeActions, including other SubroutineActions.
 
 ### Moving a path to a Subroutine Tree
+![](https://github.com/microsoft/Forge/blob/master/images/ForgeEditorImage_Subroutine.PNG)
 ```yaml
 {
     "NodeTree": {
@@ -1029,3 +1038,4 @@ Or when casting a specific type:
 ```
 
 ## Tips, Tricks, and Best Practices
+More details coming soon.
