@@ -716,7 +716,6 @@ Most properties of the ForgeTree can be dynamically evaluated at runtime. The mo
 
 More details here:
 * [ForgeOverview - Roslyn](https://github.com/microsoft/Forge/wiki/ForgeOverview#roslyn---expressionexecutor)
-* [TreeWalkerParameters.Dependencies](https://github.com/microsoft/Forge/wiki/How-To:-Use-Forge-in-my-Application#dependencies)
 
 ##### Implementation details of Roslyn integration
 This section walks through the implementation details of when and how Forge utilizes Roslyn.
@@ -744,10 +743,6 @@ ActionResponse objects contain string Status, int StatusCode, and object Output 
 It's up to the application owner and ForgeAction authors to decide how to fill these properties. It is generally recommended to have a common pattern for setting the Status and StatusCode across ForgeActions, such as using an enum class to indicate Success/Fail/Timeout. Each ForgeAction may use their own custom Types in their Output property, so check the ForgeAction or check with the author to figure out the Type.
 
 ##### Session.GetLastActionResponse
-Session.GetLastActionResponse gets the last persisted ActionResponse on that tree walking session.
-
-This method is best used when there is no ambiguity about which ForgeAction was executed last. In the below example, we are using GetLastActionResponse in the ChildSelector of an Action type node. This will return the ActionResponse of the CollectDiagnosticsAction. We know this is the last committed ActionResponse because it's on the same TreeNode, and Actions are executed and persisted before hitting the ChildSelectors.
-
 ```yaml
         "Container": {
             "Type": "Action",
@@ -766,11 +761,11 @@ This method is best used when there is no ambiguity about which ForgeAction was 
         },
 ```
 
+Session.GetLastActionResponse gets the last persisted ActionResponse on that tree walking session.
+
+This method is best used when there is no ambiguity about which ForgeAction was executed last. In the example, we are using GetLastActionResponse in the ChildSelector of an Action type node. This will return the ActionResponse of the CollectDiagnosticsAction. We know this is the last committed ActionResponse because it's on the same TreeNode, and Actions are executed and persisted before hitting the ChildSelectors.
+
 ##### Session.GetLastActionResponseAsync
-The asynchronous version of GetLastActionResponse. You'll need to use await to get the result when using this method.
-
-In the example below, we use GetLastActionResponseAsync to grab the Status and the Output.
-
 ```yaml
         "Tardigrade_Success": {
             "Type": "Leaf",
@@ -790,17 +785,86 @@ In the example below, we use GetLastActionResponseAsync to grab the Status and t
         },
 ```
 
-##### Session.GetOutput and Session.GetOutputAsync
+The asynchronous version of GetLastActionResponse. You'll need to use await to get the result when using this method.
+
+In the example, we use GetLastActionResponseAsync to grab the Status and the Output.
+
+##### Session.GetOutput
+```yaml
+            "ChildSelector": [
+                {
+                    "Label": "Tardigrade_Success",
+                    "ShouldSelect": "C#|Session.GetOutput(\"Tardigrade_TardigradeAction\").Status == \"Success\"",
+                    "Child": "Tardigrade_Success"
+                },
+                {
+                    "Label": "Tardigrade_Failure",
+                    "Child": "Tardigrade_Failure"
+                }
+            ]
+        },
+```
+
 Session.GetOutput(string treeActionKey) is used to get the ActionResponse of the given TreeAction key. Use this method to get ActionResponses that were persisted earlier in the tree walking session.
 
+In the example, we are using GetOutput to get the previously executed ForgeAction with the TreeAction key "Tardigrade_TardigradeAction."
+
+##### Session.GetOutputAsync
 Session.GetOutputAsync is the asynchronous version of GetOutput.
 
-In the example above, we are using GetOutputAsync to get the previously executed ForgeAction with the TreeAction key "Container_CollectDiagnosticsAction."
+In the [example](#sessiongetlastactionresponseasync), we are using GetOutputAsync to get the previously executed ForgeAction with the TreeAction key "Container_CollectDiagnosticsAction."
 
 ### Using UserContext in your Roslyn expressions
 
 ### Using TreeInput in your Roslyn expressions
 
 ### Using Dependencies in your Roslyn expressions
+##### TreeWalkerParameters.Dependencies
+List<Type> of dependencies required to evaluate Roslyn expressions found in the ForgeTree schema.
+
+Forge's internal ExpressionExecutor class that evaluates Roslyn expressions has a limited amount of references by default (System and System.Threading.Tasks). Any other Types that are used directly in a Roslyn expression must be added to this Dependencies list for the Roslyn script to compile and execute successfully.
+
+Note that you can use object Types indirectly without adding them to the Dependencies list. For example, "C#|Session.GetLastActionResponse.Output" uses an ActionResponse Type without ActionResponse being added as a Dependency.
+
+Note that the entire Namespace of each Type in Dependencies get added as references. So be mindful of the scope of each Type's Namespace.
+
+More details here:
+* [TreeWalkerParameters.Dependencies](https://github.com/microsoft/Forge/wiki/How-To:-Use-Forge-in-my-Application#dependencies)
+
+##### Using Dependencies examples
+Add a Type Dependency when you need to use the type directly in a Roslyn expression. For example, when referencing an enum:
+
+```cs
+public enum Status
+{
+    Success = 0,
+    Failure = 1,
+    Timeout = 2,
+    Pending = 3
+}
+
+TreeWalkerParameters parameters = new TreeWalkerParameters(
+    sessionId,
+    rootSchema,
+    forgeState,
+    this.forgeWrapperCallbacks,
+    this.cancellationToken)
+{
+    // ...
+    Dependencies = new List<Type>() { typeof(Status), typeof(AbTestOutput) }
+};
+```
+```yaml
+{
+    "ShouldSelect": "C#|(await Session.GetLastActionResponseAsync()).Status == Status.Success.ToString()"
+}
+```
+
+Or when casting a specific type:
+```yaml
+{
+    "ShouldSelect": "C#|UserContext.GetActionResponseOutput<AbTestOutput>(\"Run_AbTestAction\").ChosenAction == \"NoOp\""
+}
+```
 
 ## Tips, Tricks, and Best Practices
