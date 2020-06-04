@@ -92,7 +92,7 @@ Be sure to read the other sections to learn more about Subroutines, Roslyn, and 
             "ChildSelector": [
                 {
                     "Label": "Tardigrade_Success",
-                    "ShouldSelect": "C#|(await Session.GetOutputAsync(\"Tardigrade_TardigradeAction\")).Status == \"Success\"",
+                    "ShouldSelect": "C#|Session.GetOutput(\"Tardigrade_TardigradeAction\").Status == \"Success\"",
                     "Child": "Tardigrade_Success"
                 },
                 {
@@ -271,7 +271,7 @@ TreeActionKeys must be unique across each ForgeTree. This is required because Fo
             "ChildSelector": [
                 {
                     "Label": "Tardigrade_Success",
-                    "ShouldSelect": "C#|(await Session.GetOutputAsync(\"Tardigrade_TardigradeAction\")).Status == \"Success\"",
+                    "ShouldSelect": "C#|Session.GetOutput(\"Tardigrade_TardigradeAction\").Status == \"Success\"",
                     "Child": "Tardigrade_Success"
                 },
                 {
@@ -736,8 +736,15 @@ Session is the [ITreeSession.cs](https://github.com/microsoft/Forge/blob/master/
 
 Note that Subroutines are their own tree walking session, so you cannot use Session to access parent session's state. For example, you execute an Action is the RootTree and call a Subroutine. While inside the Subroutine, your Session object cannot access the Action executed in the RootTree.
 
+##### ActionResponse
+Every ForgeAction returns an ActionResponse that gets persisted in Forge's persisted state. These ActionResponses can then be accessed in ForgeTree expressions through the "Session" interface.
+
+ActionResponse objects contain string Status, int StatusCode, and object Output properties.
+
+It's up to the application owner and ForgeAction authors to decide how to fill these properties. It is generally recommended to have a common pattern for setting the Status and StatusCode across ForgeActions, such as using an enum class to indicate Success/Fail/Timeout. Each ForgeAction may use their own custom Types in their Output property, so check the ForgeAction or check with the author to figure out the Type.
+
 ##### Session.GetLastActionResponse
-GetLastActionResponse gets the last persisted ActionResponse on that tree walking session.
+Session.GetLastActionResponse gets the last persisted ActionResponse on that tree walking session.
 
 This method is best used when there is no ambiguity about which ForgeAction was executed last. In the below example, we are using GetLastActionResponse in the ChildSelector of an Action type node. This will return the ActionResponse of the CollectDiagnosticsAction. We know this is the last committed ActionResponse because it's on the same TreeNode, and Actions are executed and persisted before hitting the ChildSelectors.
 
@@ -782,6 +789,13 @@ In the example below, we use GetLastActionResponseAsync to grab the Status and t
             }
         },
 ```
+
+##### Session.GetOutput and Session.GetOutputAsync
+Session.GetOutput(string treeActionKey) is used to get the ActionResponse of the given TreeAction key. Use this method to get ActionResponses that were persisted earlier in the tree walking session.
+
+Session.GetOutputAsync is the asynchronous version of GetOutput.
+
+In the example above, we are using GetOutputAsync to get the previously executed ForgeAction with the TreeAction key "Container_CollectDiagnosticsAction."
 
 ### Using UserContext in your Roslyn expressions
 
