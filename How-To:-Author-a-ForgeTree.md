@@ -36,7 +36,7 @@ _This page provides a detailed guide how to author a ForgeTree and utilize the v
 ---
 
 ## Suggested Readings
-* [Overview of ForgeTree Properties](https://github.com/microsoft/Forge/wiki/ForgeOverview#Overview-of-ForgeTree-objects)
+* [ForgeOverview - ForgeTree](https://github.com/microsoft/Forge/wiki/ForgeOverview#forgetree)
 * [How Forge TreeWalker Walks the ForgeTree](https://github.com/microsoft/Forge/wiki/ForgeOverview#How-Forge-TreeWalker-Walks-the-ForgeTree)
 * [ForgeTree.cs data contract](https://github.com/microsoft/Forge/blob/master/Forge.TreeWalker/contracts/ForgeTree.cs)
 
