@@ -2,45 +2,38 @@ _This page gives a high-level overview of the various features and concepts that
 
 ---
 
->[Overview of ForgeTree objects](#Overview-of-ForgeTree-objects)
+>[How Forge Walks a Tree (simplified)](#how-forge-walks-a-tree-simplified)
 
 >[How Forge TreeWalker Walks the ForgeTree](#How-Forge-TreeWalker-Walks-the-ForgeTree)
 
 >[Forge Core Features](#Forge-Core-Features)
-
->[Forge Optional Features](#Forge-Optional-Features)
+* [Roslyn - ExpressionExecutor](#roslyn---expressionexecutor)
+* [Internal Memory Store](#internal-memory-store)
+* [Callbacks](#callbacks)
+* [UserContext](#usercontext)
+* [ForgeActions](#forgeactions)
+* [ForgeTree](#forgetree)
+* [ExternalExecutors](#externalexecutors)
+* [Subroutines](#subroutines)
 
 ---
 
-## Overview of ForgeTree objects
-### TreeNode
-The ForgeTree contains a Dictionary mapping unique string TreeNodeKeys to TreeNode objects.
-TreeNode objects contain a TreeNodeType, and optionally ChildSelectors and Actions.
-
-### TreeNodeTypes
-* Selection - Node that contains at least one ChildSelector and no Actions.
-* Action - Node that contains at least one Action. Must contain zero SubroutineActions. May contain ChildSelectors.
-* Leaf - Node that contains no ChildSelectors nor Actions. May contain one LeafNodeSummary Action. 
-* Subroutine - Node that contains at least one SubroutineAction. May contain other Actions. May contain ChildSelectors.
-
-### ChildSelector
-ChildSelectors are evaluated in serial and are ran after all Actions have completed. Forge will visit the Child TreeNode of the first matching ShouldSelect expression, or complete if there are no ChildSelectors or no matches. ChildSelectors with no ShouldSelect property will evaluate true by default.
-* ShouldSelect - Boolean Roslyn expression that is evaluated. If true, Forge will visit the attached Child TreeNode.
-* Child - The TreeNode that will be visited if the ShouldSelect expression evaluates to true.
-
-### TreeAction
-Actions exist on TreeNodeType.Action TreeNodes. Actions is a dictionary mapping unique string TreeActionKey to TreeActions.
-TreeAction objects contains several properties, including Action and Input.
-* Action - The string name that maps to a ForgeAction. (e.g. TardigradeAction)
-* Input - The dynamic input object passed to the ForgeAction. If the Action author defines a FooInputType in the ForgeActionAttribute, then Forge will create and pass that type to the ForgeAction.
-
-ActionResponse objects are returned by Actions, which are persisted in Forge. Users can access these results from the ForgeSchema with the Session.GetOutput("<TreeActionKey>") command. ActionResponse objects contain string Status, int StatusCode, and object Output properties.
+## How Forge Walks a Tree (simplified)
+* Forge visits a node. The Root node is visited first.
+* Actions on the node are executed.
+* ChildSelectors on the node are evaluated. The next node to visit is selected from the first matching ShouldSelect statement. Go back to the first step with the selected child node.
+* Forge completes successfully once there are no matching ChildSelectors for a TreeNode. Forge may throw exceptions if there is a timeout, retry exhaustion, cancellation, or unhandled exception thrown while walking the tree.
 
 ## How Forge TreeWalker Walks the ForgeTree
-* Forge TreeWalker starts by visiting the Root TreeNode.
-* Actions are executed if they exist. ActionResponses are persisted to Forge Session object.
-* ChildSelectors are evaluated if they exist. Forge visits the Child TreeNode of the first matching ShouldSelect statement.
-* Forge completes successfully once there are no matching ChildSelectors for a TreeNode. Forge may throw exceptions if there is a timeout, cancellation, or exception thrown while evaluating any Roslyn expressions.
+1. A TreeWalkerSession is initialized with a ForgeTree and other parameters from the application.
+2. WalkTree is called on the session with the specified RootTreeNodeKey to start from.
+3. The session persists the CurrentTreeNodeKey.
+4. The session calls the BeforeVisitNode callback. The dynamic TreeNode.Properties object is evaluated and passed here.
+5. The session calls VisitNode for the current tree node.
+6. Actions are executed in parallel if they exist. The dynamic TreeAction.Properties and TreeAction.Input objects are evaluated and passed here. ActionResponses get persisted as Actions complete successfully. Actions are retried on exceptions according to the RetryPolicy and Timeouts set on the tree. The session will get cancelled and fail if an Action hits the timeout or retries exhausted without the continuation flags set on the tree.
+7. The session calls AfterVisitNode. This call will still happen if VisitNode throws exceptions. The dynamic TreeNode.Properties object is evaluated and passed here.
+8. ChildSelectors on the node are evaluated in serial. The next node to visit is selected from the first matching ShouldSelect statement. Go back to step 3 with the selected child on successful match.
+9. Forge completes successfully once there are no matching ChildSelectors for a TreeNode. Forge may throw exceptions if there is a timeout, retry exhaustion, cancellation, or unhandled exception thrown while walking the tree.
 
 ## Forge Core Features
 ### Roslyn - ExpressionExecutor
@@ -69,6 +62,9 @@ Most properties of the ForgeTree can be dynamically evaluated at runtime. The mo
 }
 ```
 
+_More details here:_
+* [How To: Author a ForgeTree - Roslyn and C#|](https://github.com/microsoft/Forge/wiki/How-To:-Author-a-ForgeTree#roslyn-and-c)
+
 ### Internal Memory Store
 You can bring your own memory store to Forge by implementing the IForgeDictionary. For persistence, you could use ServiceFabric or something else. Forge also comes with its own local state implementation, the ForgeDictionary, that can be useful for testing.
 
@@ -83,12 +79,19 @@ Forge persists the following state:
 
 You can use the same IForgeDictionary backing store across multiple TreeWalkerSessions. This is possible because ForgeDictionary prefixes the SessionId to all keys when getting/setting values. This limits the scope of each Session to only that Session's state. This allows many Sessions to save state to a single dictionary, since their keys will not collide.
 
+_More details here:_
+* [How To: Extend Forge in my Application - State Persistence through ServiceFabric](https://github.com/microsoft/Forge/wiki/How-To:-Extend-Forge-in-my-Application#state-persistence-through-servicefabric)
+
 ### Callbacks
 ITreeWalkerCallbacks defines BeforeVisitNode and AfterVisitNode. These methods are called by Forge while walking the tree, as expected, before and after visiting each TreeNode. This is the perfect place to put code that you wish to visit on each TreeNode, regardless of content.
 
 I would recommend adding some logging here. Logging before/after visiting each node provides a rich history of tree walking sessions.
 
 Rate limiting logic would also fit perfectly into BeforeVisitNode. If your application wants to have rate controls on visiting certain paths, you can delay or throw an exception to set up some retry logic. The TreeNode Properties object is passed to these callbacks, allowing you to pass state directly from the schema to your callback methods and Actions.
+
+_More details here:_
+* [How To: Use Forge in my Application - ITreeWalkerCallbacks](https://github.com/microsoft/Forge/wiki/How-To:-Use-Forge-in-my-Application#ITreeWalkerCallbacks-Callbacks)
+* [How To: Extend Forge in my Application - RateLimiting](https://github.com/microsoft/Forge/wiki/How-To:-Extend-Forge-in-my-Application#ratelimiting)
 
 ### UserContext
 The UserContext is a dynamic, user-defined object that can be referenced when evaluating schema expressions or performing Actions. This simple object plays a key role in making Forge highly extensible. Since the UserContext is born in your application, this broadens the scope of Forge to your application.
@@ -123,21 +126,56 @@ Methods in UserContext can also be called from the ForgeTree schema. For example
     ]
 ```
 
+_More details here:_
+* [How To: Use Forge in my Application - object UserContext](https://github.com/microsoft/Forge/wiki/How-To:-Use-Forge-in-my-Application#object-usercontext)
+* [How To: Author a ForgeTree - Using Usercontext in your Roslyn expressions](https://github.com/microsoft/Forge/wiki/How-To:-Author-a-ForgeTree#using-usercontext-in-your-roslyn-expressions)
+
 ### ForgeActions
 The TreeWalker will execute ForgeActions when visiting Action-type TreeNodes. These ForgeActions are defined in your application and can do whatever you wish.
 
 For instance, in the Azure-Compute Fault Handling example, there exists AttemptMitigationAction, CollectDiagnosticsAction, TardigradeAction, etc..
 First the AttemptMitigationAction is performed, then if the result was unsuccessful, CollectionDiagnosticsAction and TardigradeAction are performed.
 
-ForgeActions return ActionResponse results, which get persisted in the IForgeDictionary. These are then accessible in the ForgeSchema through the Session interface (e.g. Session.GetLastActionResponse()).
+ForgeActions return ActionResponse results, which get persisted in the IForgeDictionary. These are then accessible in the ForgeTree through the Session interface (e.g. Session.GetLastActionResponse()).
 
-See the ForgeAction Authoring - How to Guide for more details.
+_More details here:_
+* [How To: Author a ForgeAction](https://github.com/microsoft/Forge/wiki/How-To:-Author-a-ForgeAction)
+* [How To: Author a ForgeTree - TreeNodeType.Action and TreeNode.Actions](https://github.com/microsoft/Forge/wiki/How-To:-Author-a-ForgeTree#treenodetypeaction-and-treenodeactions)
 
-## Forge Optional Features
+### ForgeTree
+##### TreeNode
+The ForgeTree contains a Dictionary mapping unique string TreeNodeKeys to TreeNode objects. TreeNode objects contain a TreeNodeType, and optionally ChildSelectors and Actions.
+
+##### TreeNodeTypes
+* Selection - Node that contains at least one ChildSelector and no Actions.
+* Action - Node that contains at least one Action. Must contain zero SubroutineActions. May contain ChildSelectors.
+* Leaf - Node that contains no ChildSelectors nor Actions. May contain one LeafNodeSummary Action.
+* Subroutine - Node that contains at least one SubroutineAction. May contain other Actions. May contain ChildSelectors.
+
+##### ChildSelector
+ChildSelectors are evaluated in serial and are ran after all Actions have completed. Forge will visit the Child TreeNode of the first matching ShouldSelect expression, or complete if there are no ChildSelectors or no matches. ChildSelectors with no ShouldSelect property will evaluate true by default.
+
+* ShouldSelect - Boolean Roslyn expression that is evaluated. If true, Forge will visit the attached Child TreeNode.
+* Child - The TreeNode that will be visited if the ShouldSelect expression evaluates to true.
+
+##### TreeAction
+Actions exist on TreeNodeType.Action TreeNodes. Actions is a dictionary mapping unique string TreeActionKey to TreeActions. TreeAction objects contains several properties, including Action and Input.
+
+* Action - The string name that maps to a ForgeAction. (e.g. TardigradeAction)
+* Input - The dynamic input object passed to the ForgeAction. If the Action author defines a FooInputType in the ForgeActionAttribute, then Forge will create and pass that type to the ForgeAction.
+ActionResponse objects are returned by Actions, which are persisted in Forge. Users can access these results from the ForgeSchema with the Session.GetOutput("") command. ActionResponse objects contain string Status, int StatusCode, and object Output properties.
+
+_More details here:_
+* [How To: Author a ForgeTree](https://github.com/microsoft/Forge/wiki/How-To:-Author-a-ForgeTree)
+* [How To: Extend Forge in my Application - Enforcing ForgeTree Properties with JSON Schema Validation](https://github.com/microsoft/Forge/wiki/How-To:-Extend-Forge-in-my-Application#enforcing-forgetree-properties-with-json-schema-validation)
+
 ### ExternalExecutors
 ExternalExeuctors work similarly to the built-in Roslyn expressions, but use their own string matching and evaluation logic.
 For example, "C#|" can only be used to return results because it actually evaluates as "return <expression>;".
 If you wanted to allow for variables to be updated, you could write an ExternalExecutor to allow something like this: "Ex|UserContext.Foo = \"Bar\""
+
+_More details here:_
+* [How To: Use Forge in my Application - ExternalExecutors](https://github.com/microsoft/Forge/wiki/How-To:-Use-Forge-in-my-Application#externalexecutors)
 
 ### Subroutines
 Subroutine support has been added in 1.0.29. This native ForgeAction walks a separate tree session and returns the last ActionResponse of that session.
@@ -178,3 +216,8 @@ Subroutine support has been added in 1.0.29. This native ForgeAction walks a sep
                 ]
             }
 ```
+
+_More details here:_
+* [How To: Author a ForgeTree - Creating a Subroutine Tree](https://github.com/microsoft/Forge/wiki/How-To:-Author-a-ForgeTree#creating-a-subroutine-tree)
+* [How To: Author a ForgeTree - Using TreeInput in your Roslyn expressions](https://github.com/microsoft/Forge/wiki/How-To:-Author-a-ForgeTree#using-treeinput-in-your-roslyn-expressions)
+* [How To: Use Forge in my Application - InitializeSubroutineTree](https://github.com/microsoft/Forge/wiki/How-To:-Use-Forge-in-my-Application#initializesubroutinetree)
