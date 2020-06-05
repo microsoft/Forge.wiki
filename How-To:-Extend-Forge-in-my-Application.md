@@ -391,7 +391,7 @@ Here is a simple UT that performs JSON Schema Validation using ExampleAppForgeSc
 There are some minor additional steps to link the two JSON schema validation files, but otherwise it is the same as the above UT.
 
 ## BaseAction Inheritance Model
-See the [BaseAction Inheritance](https://github.com/microsoft/Forge/wiki/ForgeAction-Authoring---How-To-Guide#BaseAction-Inheritance) section for details.
+See the [BaseAction Inheritance](https://github.com/microsoft/Forge/wiki/How-To:-Author-a-ForgeAction#BaseAction-Inheritance) section for details.
 
 ## Logging Story and ForgeEditor Diagnose Mode
 Good analytics are priceless. We've found the below pattern provides great logging for data analysis and debugging.
