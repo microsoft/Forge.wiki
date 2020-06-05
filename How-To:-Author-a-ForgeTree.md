@@ -226,7 +226,7 @@ Let's look at our first TreeNode, which is a Selection node. There are 4 TreeNod
 ##### TreeNode.ChildSelector
 ChildSelectors define the connections to child TreeNodes, as well as the conditions required to visit each child. Several TreeNodeTypes can use ChildSelectors, including: Selection, Action, and Subroutine. Let's break down each property:
 * Label - This is used only in ForgeEditor for visualization purposes. It is the text that hovers above each child TreeNode. Recommend using this to describe the ShouldSelect statement. This gives context to why the child is being visited.
-* ShouldSelect - A string code-snippet that can be parsed and evaluated to a boolean value. If the expression is true, visit the attached Child TreeNode. If the expression is empty, evaluate to true by default. We'll dive more into ["C#|" and Roslyn](#Roslyn-and-C#|) further down. For now, you can read the first ShouldSelect statement as follows: If the ResourceType equals Container, then visit the Container TreeNode.
+* ShouldSelect - A string code-snippet that can be parsed and evaluated to a boolean value. If the expression is true, visit the attached Child TreeNode. If the expression is empty, evaluate to true by default. We'll dive more into ["C#|" and Roslyn](#roslyn-and-c) further down. For now, you can read the first ShouldSelect statement as follows: If the ResourceType equals Container, then visit the Container TreeNode.
 * Child - The string TreeNodeKey that will be visited if the attached ShouldSelect expression evaluates to true.
 
 ### TreeNodeType.Action and TreeNode.Actions
