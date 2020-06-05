@@ -1,4 +1,7 @@
-[How To: Extend Forge in my Application](#How-To:-Extend-Forge-in-my-Application)
+_This page contains features that were built on top of Forge-integrated applications, utilizing the dynamic extensibility of Forge. Hopefully these notes can help other application owners implement similar features. New contributions to this page are always welcome!_
+
+---
+
 >[State Persistence through ServiceFabric](#State-Persistence-through-ServiceFabric)
 
 >[RateLimiting](#RateLimiting)
@@ -10,9 +13,6 @@
 >[Logging Story and ForgeEditor Diagnose Mode](#Logging-Story-and-ForgeEditor-Diagnose-Mode)
 
 ---
-# How To: Extend Forge in my Application
-This page contains features that were built on top of Forge to support core applications.
-Hopefully these notes can help in implementing features for your needs.
 
 ## State Persistence through ServiceFabric
 A state persistence story is a necessary component for many applications.
