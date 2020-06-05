@@ -1,14 +1,13 @@
 # Welcome to the Forge wiki!
-Ready for a deeper dive into Forge? Check out these wiki pages!
+Check out the wiki pages for a deeper dive into Forge, as well as How-To guides!
 
-[Forge QuickStart Guide](https://github.com/microsoft/Forge/wiki/Forge-QuickStart-Guide)
+---
 
-[Forge Overview (high-level)](https://github.com/microsoft/Forge/wiki/ForgeOverview)
+For a high-level concept overview, check out the [ForgeOverview](https://github.com/microsoft/Forge/wiki/ForgeOverview) page.
 
-[How To: Use Forge in my Application](https://github.com/microsoft/Forge/wiki/How-To:-Use-Forge-in-my-Application)
+Ready to get hands-on experience with Forge? Check out the [Forge QuickStart Guide](https://github.com/microsoft/Forge/wiki/Forge-QuickStart-Guide).
 
-[How To: Extend Forge in my Application](https://github.com/microsoft/Forge/wiki/How-To:-Extend-Forge-in-my-Application)
-
-[How To: Author a ForgeAction](https://github.com/microsoft/Forge/wiki/How-To:-Author-a-ForgeAction)
-
-[How To: Author a ForgeTree](https://github.com/microsoft/Forge/wiki/How-To:-Author-a-ForgeTree)
+Ready to dig a bit deeper? Check out the "How To:" guides for in-depth details for each group of contributors:
+* Application owner - [How To: Use Forge in my Application](https://github.com/microsoft/Forge/wiki/How-To:-Use-Forge-in-my-Application) and [How To: Extend Forge in my Application](https://github.com/microsoft/Forge/wiki/How-To:-Extend-Forge-in-my-Application)
+* ForgeTree author - [How To: Author a ForgeTree](https://github.com/microsoft/Forge/wiki/How-To:-Author-a-ForgeTree)
+* ForgeAction author - [How To: Author a ForgeAction](https://github.com/microsoft/Forge/wiki/How-To:-Author-a-ForgeAction)
