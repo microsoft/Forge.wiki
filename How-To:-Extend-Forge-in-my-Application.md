@@ -259,6 +259,11 @@ V2 Interface defined in ITreeWalkerCallbackV2
         CurrentNodeSkipActionContext is set to non-null, the tree walker will
         skip all actions defined in the current tree node, and proceed to
         AfterVisitNode then ChildSelector.
+
+        Update this property inside BeforeVisitNode if you wish to use this
+        feature for the current tree node.
+        The string context is available to check in the current TreeNode's
+        ChildSelector via Session.GetCurrentNodeSkipActionContext().
         */
 
         public async Task BeforeVisitNode(TreeNodeContext treeNodeContext)
