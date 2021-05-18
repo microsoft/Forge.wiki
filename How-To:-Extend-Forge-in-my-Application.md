@@ -253,7 +253,13 @@ V1 Interface defined in ITreeWalkerCallback
 
 V2 Interface defined in ITreeWalkerCallbackV2
 ```cs
-// Basically, all input parameters are now included in TreeNodeContext. There is an extended parameter CurrentNodeSkipActionContext. When CurrentNodeSkipActionContext is set to non-null, the tree walker will skip all actions defined in the current tree node, and proceed to AfterVisitNode then ChildSelector.
+        /*
+        Basically, all input parameters are now included in TreeNodeContext.
+        There is an extended parameter CurrentNodeSkipActionContext. When
+        CurrentNodeSkipActionContext is set to non-null, the tree walker will
+        skip all actions defined in the current tree node, and proceed to
+        AfterVisitNode then ChildSelector.
+        */
 
         public async Task BeforeVisitNode(TreeNodeContext treeNodeContext)
         {
