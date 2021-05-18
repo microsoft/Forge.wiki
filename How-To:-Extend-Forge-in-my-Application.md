@@ -213,6 +213,7 @@ Here we are passing a RateLimits dictionary holding an Expression, Block, and ot
 
 ### ForgeWrapperCallbacks
 
+V1 Interface defined in ITreeWalkerCallback
 ```cs
         public async Task BeforeVisitNode(
             Guid sessionId,
@@ -249,6 +250,38 @@ Here we are passing a RateLimits dictionary holding an Expression, Block, and ot
             ...
         }
 ```
+
+V2 Interface defined in ITreeWalkerCallbackV2
+```cs
+// Basically, all input parameters are now included in TreeNodeContext. There is an extended parameter CurrentNodeSkipActionContext. When CurrentNodeSkipActionContext is set to non-null, the tree walker will skip all actions defined in the current tree node, and proceed to AfterVisitNode then ChildSelector.
+
+        public async Task BeforeVisitNode(TreeNodeContext treeNodeContext)
+        {
+            // Populates local variable from the input treeNodeContext.
+            Guid sessionId = treeNodeContext.SessionId;
+            string treeNodeKey = treeNodeContext.TreeNodeKey;
+            dynamic properties = treeNodeContext.Properties;
+            ForgeUserContext userContext = (ForgeUserContext)treeNodeContext.UserContext;
+            string treeName = treeNodeContext.TreeName;
+            Guid requestIdentifier = treeNodeContext.RootSessionId;
+            CancellationToken token = treeNodeContext.Token;
+
+            bool isDropped = false;
+            bool isBlocked = false;
+            bool isSkippedAndGotoChildSelector = false;     // When true, skip all actions in the current tree nodes, and move to the ChildSelector directly.
+            string resultMessage = string.Empty;
+            AnvilRequest anvilRequest = null;
+
+            token.ThrowIfCancellationRequested();
+
+            try
+            {
+                anvilRequest = userContext.AnvilRequest;
+            }
+            ...
+        }
+```
+
 In BeforeVisitNode, we check if RateLimits dictionary exists, and if so, pass it to the RateLimitManager to check if the rate limit was hit.
 It does so by matching its persisted records against the incoming FaultObject, and checking if the given threshold has been reached.
 
