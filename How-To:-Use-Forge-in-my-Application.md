@@ -30,6 +30,7 @@ _This page gives in-depth details of how to integrate Forge into your applicatio
 * [Guid RootSessionId](#Guid-RootSessionId)
 * [string TreeName](#string-TreeName)
 * [object TreeInput](#object-TreeInput)
+* [bool RetryCurrentTreeNodeActions](#bool-RetryCurrentTreeNodeActions)
 
 ***
 # TreeWalkerSession
@@ -769,4 +770,25 @@ Note that TreeInput gets persisted to ForgeState inside TreeWalkerSession constr
         }
     }
 }
+```
+
+## bool RetryCurrentTreeNodeActions
+#### Description
+This boolean flag when set to true allows Forge to re-execute the current TreeNode's Actions upon rehydration.
+
+#### Uses
+* If your application needs Forge to re-execute all the actions in a TreeNode upon re-hydration this flag has to be set to true.
+
+#### Code Samples
+```cs
+TreeWalkerParameters parameters = new TreeWalkerParameters(
+    sessionId,
+    rootSchema,
+    forgeState,
+    this.forgeWrapperCallbacks,
+    this.cancellationToken)
+{
+    // ...
+    RetryCurrentTreeNodeActions = true
+};
 ```
