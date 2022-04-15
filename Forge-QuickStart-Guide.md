@@ -22,6 +22,6 @@ It is intended to give users a quick, hands-on experience with Forge from the va
 * Open the linq file you just created to open it in Linqpad. Hit the green "Execute" button to run the program.
 
 ## ForgeEditor
-ForgeEditor is coming to GitHub, hopefully by late 2020/early 2021. At this time, it is only available to internal Microsoft employees.
+ForgeEditor Web version is available at https://forge-editor.microsoft.com or https://aka.ms/forge-editor.
 
-If you are a Microsoft employee, you can access details how to download and use ForgeEditor at https://aka.ms/forge-internal
+ForgeEditor application version is only available to internal Microsoft employees at this time. If you are a Microsoft employee, you can access details how to download and use ForgeEditor at https://aka.ms/forge-internal
