@@ -18,10 +18,8 @@ It is intended to give users a quick, hands-on experience with Forge from the va
 
 #### Running the ForgeQuickStart Linqpad script
 * Download [Linqpad](https://www.linqpad.net/) if you haven't already. It allows you to write and run C# code quickly.
-* Copy/paste the script contents from here into a local linq file: [ForgeQuickStart.linq](https://raw.githubusercontent.com/microsoft/Forge/master/ForgeQuickStart.linq)
+* Copy/paste the script contents from [ForgeQuickStart.linq](https://raw.githubusercontent.com/microsoft/Forge/master/ForgeQuickStart.linq) into a text file and save it as a .linq file.
 * Open the linq file you just created to open it in Linqpad. Hit the green "Execute" button to run the program.
 
 ## ForgeEditor
 ForgeEditor Web version is available at https://forge-editor.microsoft.com or https://aka.ms/forge-editor.
-
-ForgeEditor application version is only available to internal Microsoft employees at this time. If you are a Microsoft employee, you can access details how to download and use ForgeEditor at https://aka.ms/forge-internal
