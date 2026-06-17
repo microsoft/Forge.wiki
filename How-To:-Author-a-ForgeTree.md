@@ -17,6 +17,7 @@ _This page provides a detailed guide how to author a ForgeTree and utilize the v
 * [TreeAction.RetryPolicy and TreeAction.ContinuationOnRetryExhaustion](#treeactionretrypolicy-and-treeactioncontinuationonretryexhaustion)
 * [TreeNode.Timeout, TreeAction.Timeout and TreeAction.ContinuationOnTimeout](#treenodetimeout-treeactiontimeout-and-treeactioncontinuationontimeout)
 * [TreeAction.Properties](#treeactionproperties)
+* [TreeNode.CacheVars](#treenodecachevars)
 
 >[Creating a Subroutine Tree](#Creating-a-Subroutine-Tree)
 * [What is a Subroutine](#what-is-a-subroutine)
@@ -517,6 +518,235 @@ TreeAction.Properties is a dynamic object that gets evaluated by Forge and passe
 This is very similar to TreeNode.Properties except they are passed to different callbacks. There are less use-cases for TreeAction.Properties, since you will typically use TreeAction.Input to pass objects to ForgeActions.
 
 In this example, we see Properties is set to a string. Properties can be a dynamic object, dictionary, array, string, number, bool, etc..
+
+### TreeNode.CacheVars
+`CacheVars` lets a Forge TreeNode evaluate one or more **named properties once** and reuse them across that node's `ShouldSelect` statements via a `Cache` object (for example `Cache.myVar`). They are evaluated after the node's TreeActions complete and **before** child selection, and they are **scoped to the current TreeNode only**.
+
+##### Overview
+A TreeNode can declare an optional `CacheVars` object. Each entry is a `name → expression` pair:
+
+```yaml
+"CacheVars": {
+    "myVar": "C#|Session.GetOutput(\"MyAction\").Output.SomeField"
+}
+```
+
+Each expression is evaluated exactly like `Properties` or action `Input` (via `EvaluateDynamicProperty`), so it can be a Roslyn snippet (`C#|...`) or a plain string literal. The result is placed on a dynamic `Cache` object that your `ShouldSelect` expressions can read:
+
+```yaml
+"ShouldSelect": "C#|Cache.myVar == \"expected\""
+```
+
+##### When to use it
+- **Avoid repeating an expensive or verbose expression** across multiple `ChildSelector` entries. Compute it once into a CacheVar, then reference `Cache.x` in each `ShouldSelect`.
+- **Improve readability** of complex selection logic by giving intermediate values meaningful names.
+- **Keep decision logic local to the TreeNode** that produced the data.
+
+##### Syntax
+`CacheVars` is a JSON object whose property values are expression strings:
+
+```yaml
+"SomeNode": {
+    "Type": "Selection",
+    "CacheVars": {
+        "var1": "C#|<expression>",
+        "var2": "<string literal>"
+    },
+    "ChildSelector": [
+        { "ShouldSelect": "C#|<expression using Cache.var1 / Cache.var2>", "Child": "..." }
+    ]
+}
+```
+
+> The value of each CacheVar **must be a string** (a Roslyn expression or a literal). The Roslyn expression can return non-string values like objects, booleans, etc.. Setting `CacheVars` to a non-object value (for example a bare string) fails schema validation — see [Schema validation](#cachevars-schema-validation).
+
+##### Lifecycle and scope
+CacheVars follow a strict, predictable lifecycle within a single TreeNode visit:
+
+1. The TreeNode's actions (if any) run to completion.
+2. `CacheVars` are evaluated and assigned onto the `Cache` object internally.
+3. `ShouldSelect` expressions run during child selection and may read `Cache.<name>`.
+4. Immediately after a child is selected, **`Cache` is cleared**.
+
+Because `Cache` is cleared after child selection, **CacheVars are TreeNode-scoped**: a node's CacheVars are never visible to any other node. The next node starts with a fresh, empty `Cache`. The `CacheVars` are **not persisted**.
+
+##### Supported TreeNode types
+CacheVars are supported on the node types that have a `ChildSelector`:
+
+| Node type    | CacheVars supported? |
+|--------------|----------------------|
+| `Selection`  | ✅ Yes               |
+| `Action`     | ✅ Yes               |
+| `Subroutine` | ✅ Yes               |
+| `Leaf`       | ❌ No (no ChildSelector) |
+
+##### Examples
+
+**1. Basic — A single variable**
+
+```yaml
+{
+    "Tree": {
+        "Root": {
+            "Type": "Selection",
+            "CacheVars": {
+                "literal": "hello world"
+            },
+            "ChildSelector": [
+                { "ShouldSelect": "C#|Cache.literal == \"hello world\"", "Child": "Found" },
+                { "Child": "NotFound" }
+            ]
+        },
+        "Found":    { "Type": "Leaf" },
+        "NotFound": { "Type": "Leaf" }
+    }
+}
+```
+
+**2. Multiple variables on one TreeNode**
+
+```yaml
+{
+    "Tree": {
+        "Root": {
+            "Type": "Selection",
+            "CacheVars": {
+                "greeting": "C#|\"hello\"",
+                "target":   "C#|\"world\"",
+                "suffix":   "C#|\"!\""
+            },
+            "ChildSelector": [
+                {
+                    "ShouldSelect": "C#|Cache.greeting == \"hello\" && Cache.target == \"world\" && Cache.suffix == \"!\"",
+                    "Child": "Found"
+                },
+                { "Child": "NotFound" }
+            ]
+        },
+        "Found":    { "Type": "Leaf" },
+        "NotFound": { "Type": "Leaf" }
+    }
+}
+```
+
+**3. Object value — Caching an ActionResult and reading nested members**
+
+A CacheVar can hold an entire object (such as an action's output) and you can access its members via `Cache`:
+
+```yaml
+{
+    "Tree": {
+        "Root": {
+            "Type": "Action",
+            "Actions": {
+                "Root_CollectDiagnosticsAction": {
+                    "Action": "CollectDiagnosticsAction",
+                    "Input": { "Command": "TheCommand" }
+                }
+            },
+            "CacheVars": {
+                "response": "C#|Session.GetOutput(\"Root_CollectDiagnosticsAction\")"
+            },
+            "ChildSelector": [
+                {
+                    "ShouldSelect": "C#|Cache.response.Status == \"Success\" && Cache.response.Output == \"TheCommand_Results\"",
+                    "Child": "Found"
+                },
+                { "Child": "NotFound" }
+            ]
+        },
+        "Found":    { "Type": "Leaf" },
+        "NotFound": { "Type": "Leaf" }
+    }
+}
+```
+
+**4. Assigning a property of `Output` — Cast `Output` to `dynamic` first**
+
+`Session.GetOutput(...)` returns an `ActionResponse`, and its `Output` property is typed as `object`. That means a Roslyn snippet can't access a member of `Output` directly — `Output.SomeField` won't compile. To read a property of `Output`, **cast `Output` to `dynamic` first**, then assign the value you need into a CacheVar:
+
+```yaml
+{
+    "Tree": {
+        "Root": {
+            "Type": "Action",
+            "Actions": {
+                "Root_CollectDiagnosticsAction": {
+                    "Action": "CollectDiagnosticsAction",
+                    "Input": { "Command": "TheCommand" }
+                }
+            },
+            "CacheVars": {
+                "resultText": "C#|((dynamic)Session.GetOutput(\"Root_CollectDiagnosticsAction\").Output).Results"
+            },
+            "ChildSelector": [
+                { "ShouldSelect": "C#|Cache.resultText == \"Healthy\"", "Child": "Found" },
+                { "Child": "NotFound" }
+            ]
+        },
+        "Found":    { "Type": "Leaf" },
+        "NotFound": { "Type": "Leaf" }
+    }
+}
+```
+
+Here `((dynamic)Session.GetOutput("Root_CollectDiagnosticsAction").Output).Results` casts the `object` `Output` to `dynamic` so the `.Results` member resolves at runtime, and the resulting value is cached as `Cache.resultText`.
+
+> The cast applies to `Output` specifically because it is declared as `object`. Top-level `ActionResponse` members such as `.Status` and `.Output` itself are strongly typed and need no cast.
+
+**5. Boolean expression — Cast when consumed as a typed value**
+
+When a CacheVar holds a boolean (or other typed value) and you use it **as that type** rather than in a comparison, cast it:
+
+```yaml
+{
+    "Tree": {
+        "Root": {
+            "Type": "Action",
+            "Actions": {
+                "Root_CollectDiagnosticsAction": {
+                    "Action": "CollectDiagnosticsAction",
+                    "Input": { "Command": "TheCommand" }
+                }
+            },
+            "CacheVars": {
+                "IsSuccess": "C#|Session.GetOutput(\"Root_CollectDiagnosticsAction\").Status == \"Success\""
+            },
+            "ChildSelector": [
+                { "ShouldSelect": "C#|(bool)Cache.IsSuccess", "Child": "Ready" },
+                { "Child": "NotReady" }
+            ]
+        },
+        "Ready":    { "Type": "Leaf" },
+        "NotReady": { "Type": "Leaf" }
+    }
+}
+```
+
+##### Type and null behavior
+- **String and numeric comparisons need no cast.** `Cache.var == "text"` and `Cache.count == 42` work directly.
+- **Cast when consuming a typed value.** Use `(bool)Cache.IsSuccess`, `(int)Cache.count`, etc. when the value is used as that type rather than compared.
+- **Cast `Output` to `dynamic` to read its properties.** `ActionResponse.Output` is typed `object`, so accessing a member of it (e.g. `.Results`) requires `((dynamic)Session.GetOutput("X").Output).Results` — see Example 4.
+- **Missing keys return `null`, not an error.** Because `Cache` is a dynamic JSON object, reading a key that was never set (for example `Cache.somethingElse`) evaluates to `null` instead of throwing.
+- **But `Cache` itself is `null` on nodes with no CacheVars.** If a node does not declare any `CacheVars`, `Cache` is `null`, and `Cache.anything` will throw a null-reference error. Only reference `Cache` in the `ShouldSelect` of a node that defines `CacheVars`.
+
+##### CacheVars Schema validation
+The ForgeTree schema rules require `CacheVars` to be an **object** whose property values are **strings**:
+
+```yaml
+"CacheVars": {
+    "type": "object",
+    "patternProperties": {
+        ".*": { "type": "string" }
+    }
+}
+```
+
+So this is **invalid** and will fail validation:
+
+```yaml
+"CacheVars": "UnexpectedStringNotADictionary"
+```
 
 ## Creating a Subroutine Tree
 In this section we'll talk about authoring Subroutine Trees and how to execute them with the native "SubroutineAction" ForgeAction.
